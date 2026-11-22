@@ -181,7 +181,8 @@
     ['brak-eu', 'Brak Eucharystii', '#8A8178', 'c'], ['pascha', 'Pascha', '#C9A227', 'c'], ['kpr', 'Konwiwencja początku roku', '#B7791F', 'c'],
     ['gk', 'Głoszenie katechez', '#00796B', 'k'], ['kat', 'Katecheza', '#00897B', 'k'], ['skat', 'Spotkanie z katechistami', '#5D4037', 'k'], ['skk', 'Spotkanie katechistów', '#7A1E1E', 'k'],
     ['ogp', 'Ogłoszenie Paschy', '#C9A227', 'k'], ['oga', 'Ogłoszenie Adwentu', '#6B3A8C', 'k'],
-    ['piel', 'Pielgrzymka', '#1E6B8A', 'o'], ['skrt', 'Skrutacja', '#8D6E63', 'o'], ['inne', 'Własne wydarzenie', '#455A64', 'o'],
+    ['piel', 'Pielgrzymka', '#1E6B8A', 'o'], ['skrt', 'Skrutacja', '#8D6E63', 'o'],
+    ['nsz', 'Nieszpory', '#5E35B1', 'o'], ['aka', 'Akatyst', '#AD1457', 'o'], ['roz', 'Różaniec', '#1565C0', 'o'], ['pla', 'Głoszenie na placach', '#E65100', 'o'], ['inne', 'Własne wydarzenie', '#455A64', 'o'],
   ];
   /** Nazwa wydarzenia – przy „Własnym” wpisany tytuł. */
   function nm(e) { return e && e.typ === 'inne' && e.tytul ? e.tytul : (TY[e && e.typ] || TY['p-og']).n; }
@@ -228,7 +229,7 @@
     }
     return '';
   }
-  const SHORT = { skk: 'Kat', ogp: 'OP', oga: 'OA', piel: 'Pg', skrt: 'Sk', inne: 'W', eu: 'Euch', ls: 'LS', lp: 'Pok', kon: 'Konw', 'p-ls': 'P·LS', 'p-eu': 'P·Eu', 'p-lp': 'P·LP', 'p-kon': 'P·K', 'p-og': 'Przyg', 'brak-eu': 'Brak Eu', pascha: 'Pascha', kpr: 'KPR', gk: 'Głosz', kat: 'Kat', skat: 'Kat-ści' };
+  const SHORT = { nsz: 'Nsz', aka: 'Ak', roz: 'Róż', pla: 'Plac', skk: 'Kat', ogp: 'OP', oga: 'OA', piel: 'Pg', skrt: 'Sk', inne: 'W', eu: 'Euch', ls: 'LS', lp: 'Pok', kon: 'Konw', 'p-ls': 'P·LS', 'p-eu': 'P·Eu', 'p-lp': 'P·LP', 'p-kon': 'P·K', 'p-og': 'Przyg', 'brak-eu': 'Brak Eu', pascha: 'Pascha', kpr: 'KPR', gk: 'Głosz', kat: 'Kat', skat: 'Kat-ści' };
   const TY = {}; TYPES.forEach(t => { TY[t[0]] = { n: t[1], col: t[2], kind: t[3], s: SHORT[t[0]] }; });
   const MONTHS = ['Styczeń', 'Luty', 'Marzec', 'Kwiecień', 'Maj', 'Czerwiec', 'Lipiec', 'Sierpień', 'Wrzesień', 'Październik', 'Listopad', 'Grudzień'];
   const DOW = ['Pn', 'Wt', 'Śr', 'Cz', 'Pt', 'So', 'Nd'];
@@ -1193,8 +1194,8 @@
     E.data = c.data; E.godzEu = c.godz || ''; if (c.gdzie) E.gdzie = c.gdzie; if (c.id) E.ev = c.id;
     let who = '';
     try {
-      const H = harms().find(h => h.typ === 'eu'), x = H && harmPlan(H, 40).find(y => !y.skip && y.d === c.data);
-      if (x) { E.obecni = teamOf(H, x).filter(b => S.bracia.indexOf(b) >= 0); who = gName(x.who); }
+      const hi = harmHint('eu', c.data), H = hi && hById(hi.id);
+      if (H) { E.obecni = teamOf(H, { d: hi.d, who: hi.who }).filter(b => S.bracia.indexOf(b) >= 0); who = hi.name; }
     } catch (er) { /* bez harmonogramu */ }
     save(); go('eucharystia');
     toast('Nowe przygotowanie na ' + plDate(c.data) + (who ? ' – wg harmonogramu: ' + who + ' (możesz zmienić)' : '') + (old.data ? '. Poprzednie (' + plDate(old.data) + ') jest w archiwum.' : '.'));
@@ -1249,7 +1250,7 @@
   /* ===================== HARMONOGRAMY PRZYGOTOWAŃ (osobno od kalendarza) ===================== */
   // S.harms = [{ id, nazwa, typ: eu|ls|dt|in, dow, co (co ile tygodni), start, order:[gid], real:{data: gid|'r'|'m'|'x'}, team:{data:[osoby]}, weeks }]
   const DOWN = ['niedziela', 'poniedziałek', 'wtorek', 'środa', 'czwartek', 'piątek', 'sobota'];
-  const HTYP = { eu: 'Eucharystia', ls: 'Liturgia Słowa', dt: 'Duży temat', in: 'Inne' };
+  const HTYP = { mix: 'Liturgia Słowa + Eucharystia (jeden ciąg)', eu: 'Eucharystia', ls: 'Liturgia Słowa', dt: 'Duży temat', in: 'Inne' };
   function myGrp() { return (S.grupy || []).find(g => (g.osoby || []).indexOf(S.owner) >= 0); }
   function nextDow(dow, from) { const d = from ? fromIso(from) : new Date(); d.setHours(0, 0, 0, 0); while (d.getDay() !== dow) d.setDate(d.getDate() + 1); return d; }
   function harms() {
@@ -1259,7 +1260,8 @@
     return S.harms;
   }
   function newHarm(typ) {
-    const ids = (S.grupy || []).map(g => g.id), me = myGrp(), i = me ? ids.indexOf(me.id) : 0, dow = typ === 'ls' ? 3 : 6;
+    const ids = (S.grupy || []).map(g => g.id), me = myGrp(), i = me ? ids.indexOf(me.id) : 0, dow = typ === 'ls' || typ === 'mix' ? 3 : 6;
+    if (typ === 'mix') return { id: uuid(), nazwa: 'Liturgie i Eucharystie', typ: 'mix', dow: 3, dls: 3, deu: 6, co: 1, start: iso(nextDow(3)), order: ids.slice(i).concat(ids.slice(0, i)), real: {}, team: {}, weeks: 12 };
     return { id: uuid(), nazwa: HTYP[typ] || 'Harmonogram', typ: typ, dow: dow, co: typ === 'dt' ? 4 : 1, start: iso(nextDow(dow)), order: ids.slice(i).concat(ids.slice(0, i)), real: {}, team: {}, weeks: 12 };
   }
   const hById = id => harms().find(h => h.id === id);
@@ -1269,37 +1271,48 @@
     const Q = H.order.slice(), out = [], td = iso(new Date());
     if (!Q.length) return out;
     let d = fromIso(H.start), fut = 0;
-    for (let k = 0; k < 520 && fut < nFut; k++, d = addDays(d, 7 * (H.co || 1))) {
+    const mix = H.typ === 'mix', st = fromIso(H.start).getTime();
+    for (let k = 0; k < (mix ? 3650 : 520) && fut < nFut; k++, d = addDays(d, mix ? 1 : 7 * (H.co || 1))) {
+      let kind = H.typ;
+      if (mix) {   // jeden ciąg: dni Liturgii Słowa i Eucharystii po kolei
+        const wk = Math.floor(Math.round((d.getTime() - st) / 864e5) / 7), dw = d.getDay();
+        if (wk % (H.co || 1)) continue;
+        if (dw === H.dls) kind = 'ls'; else if (dw === H.deu) kind = 'eu'; else continue;
+      }
       const di = iso(d), r = H.real[di];
-      if (r === 'x') { out.push({ d: di, skip: true }); if (di >= td) fut++; continue; }
+      if (r === 'x') { out.push({ d: di, skip: true, k: kind }); if (di >= td) fut++; continue; }
       const plan = Q[0]; let who = plan;
       if (r && r !== plan && Q.indexOf(r) > 0) { Q[Q.indexOf(r)] = plan; Q[0] = r; who = r; Q.push(Q.shift()); }
       else if (r === 'r' || r === 'm') who = r;
       else Q.push(Q.shift());
-      out.push({ d: di, plan: plan, who: who, real: r || '' });
+      out.push({ d: di, plan: plan, who: who, real: r || '', k: kind });
       if (di >= td) fut++;
     }
     return out;
   }
   /** Kto wg harmonogramu danego rodzaju (eu/ls) przygotowuje danego dnia albo najbliżej. */
   function harmHint(typ, di) {
-    const H = harms().find(h => h.typ === typ); if (!H) return null;
-    const td = iso(new Date()), x = harmPlan(H, 30).find(y => !y.skip && (di ? y.d === di : y.d >= td));
+    // obowiązuje najnowszy pasujący harmonogram (osobny albo „jeden ciąg”)
+    const H = harms().filter(h => h.typ === typ || (h.typ === 'mix' && (typ === 'eu' || typ === 'ls'))).sort((a, b) => (b.ts || 0) - (a.ts || 0))[0]; if (!H) return null;
+    const td = iso(new Date()), x = harmPlan(H, 60).find(y => !y.skip && y.k === typ && (di ? y.d === di : y.d >= td));
     return x ? { d: x.d, who: x.who, name: gName(x.who), id: H.id } : null;
   }
   function harmFor(di) { const x = harmHint('eu', di); return x ? x.who : ''; }
   function teamOf(H, x) { if (H.team[x.d] && H.team[x.d].length) return H.team[x.d]; const g = (S.grupy || []).find(y => y.id === x.who); return g ? g.osoby.slice() : []; }
 
+  const KTAG = { eu: '<span class="ktag eu">Eu</span>', ls: '<span class="ktag ls">LS</span>' };
+  const hDays = H => H.typ === 'mix' ? 'LS: ' + DOWN[H.dls] + ', Eu: ' + DOWN[H.deu] : DOWN[H.dow];
   function harmList() {
     const L = harms(), me = myGrp();
     if (!(S.grupy || []).length) return '<div class="card"><h2>Harmonogramy</h2><div class="muted">Najpierw utwórz grupy (Wspólnota → Grupy).</div></div>';
     let h = '<div class="card"><h2>Harmonogramy przygotowań</h2><div class="muted">Grupy po kolei – osobno dla Eucharystii, Liturgii Słowa, dużych tematów. Nie mieszają się z kalendarzem.</div>';
     L.forEach(H => {
       const td = iso(new Date()), P = harmPlan(H, 3).filter(x => x.d >= td && !x.skip), mine = me ? harmPlan(H, 26).find(x => x.d >= td && x.who === me.id) : null;
-      h += '<div class="hcard" data-act="harm-open" data-a="' + H.id + '"><div class="row"><b class="grow">' + esc(H.nazwa) + '</b><span class="muted">' + DOWN[H.dow] + (H.co > 1 ? ', co ' + H.co + ' tyg.' : ', co tydzień') + ' ›</span></div>' +
-        '<div class="muted">' + P.map(x => SH[fromIso(x.d).getDay()] + ' ' + dm(x.d) + ' – ' + esc(gName(x.who))).join(' · ') + '</div>' +
+      h += '<div class="hcard" data-act="harm-open" data-a="' + H.id + '"><div class="row"><b class="grow">' + esc(H.nazwa) + '</b><button class="icon" data-act="harm-x" data-a="' + H.id + '" title="Usuń">✕</button><span class="muted">' + hDays(H) + (H.co > 1 ? ', co ' + H.co + ' tyg.' : ', co tydzień') + ' ›</span></div>' +
+        '<div class="muted">' + P.map(x => SH[fromIso(x.d).getDay()] + ' ' + dm(x.d) + (H.typ === 'mix' ? ' ' + (x.k === 'eu' ? 'Eu' : 'LS') : '') + ' – ' + esc(gName(x.who))).join(' · ') + '</div>' +
         (mine ? '<div>Moja grupa: <b>' + SH[fromIso(mine.d).getDay()] + ' ' + dm(mine.d) + '</b></div>' : '') + '</div>';
     });
+    if (L.length > 1) h += '<button class="btn text full" data-act="harm-clear">🧹 Usuń wszystkie i zacznij od nowa</button>';
     h += '<div class="muted mt">Nowy harmonogram:</div><div class="chips">' + Object.keys(HTYP).map(t => '<button class="chip" data-act="harm-new" data-a="' + t + '">＋ ' + HTYP[t] + '</button>').join('') + '</div></div>';
     return h + (L.length ? statsCard() : '');
   }
@@ -1309,7 +1322,7 @@
     sel.forEach(H => harmPlan(H, 1).filter(x => x.d <= td).forEach(x => {
       if (x.skip) { skip.push(dm(x.d) + ' (' + H.nazwa + ')'); return; }
       all++;
-      const g = byG[x.who] = byG[x.who] || { n: 0, last: '' }; g.n++; if (x.d > g.last) g.last = x.d;
+      const g = byG[x.who] = byG[x.who] || { n: 0, last: '', eu: 0, ls: 0 }; g.n++; if (x.d > g.last) g.last = x.d; if (x.k === 'eu' || x.k === 'ls') g[x.k]++;
       if (x.who === 'r') rob++; else if (x.who === 'm') rec++;
       if (x.real && x.who !== x.plan) swaps.push(dm(x.d) + ' – ' + gName(x.who) + ' zamiast: ' + gName(x.plan) + (f ? '' : ' (' + H.nazwa + ')'));
       teamOf(H, x).forEach(b => { byP[b] = (byP[b] || 0) + 1; });
@@ -1317,7 +1330,7 @@
     const gl = Object.keys(byG).sort((a, b) => byG[b].n - byG[a].n), pl = Object.keys(byP).sort((a, b) => byP[b] - byP[a]);
     const max = Math.max(1, ...gl.map(k => byG[k].n)), bar = (n, m) => '<span class="hbar"><i style="width:' + Math.round(100 * n / m) + '%"></i></span>';
     return '<div class="card"><h2>📊 Statystyki</h2><div class="chips"><button class="chip sm' + (f ? '' : ' on') + '" data-act="harm-stat" data-a="">Wszystkie</button>' + L.map(H => '<button class="chip sm' + (f === H.id ? ' on' : '') + '" data-act="harm-stat" data-a="' + H.id + '">' + esc(H.nazwa) + '</button>').join('') + '</div>' +
-      (all || skip.length ? '<div class="sec">Ile razy przygotowała grupa (' + all + ' terminów)</div>' + gl.map(k => '<div class="row hst"><span class="grow">' + esc(gName(k)) + '</span>' + bar(byG[k].n, max) + '<b>' + byG[k].n + '</b><span class="muted">ost. ' + dm(byG[k].last) + '</span></div>').join('') +
+      (all || skip.length ? '<div class="sec">Ile razy przygotowała grupa (' + all + ' terminów)</div>' + gl.map(k => '<div class="row hst"><span class="grow">' + esc(gName(k)) + '</span>' + bar(byG[k].n, max) + '<b>' + byG[k].n + '</b><span class="muted">' + (byG[k].eu || byG[k].ls ? 'LS ' + byG[k].ls + ' · Eu ' + byG[k].eu + ' · ' : '') + 'ost. ' + dm(byG[k].last) + '</span></div>').join('') +
         '<div class="sec">Zamiany i zastępstwa</div>' + (swaps.length ? swaps.slice(-12).reverse().map(x => '<div class="muted">' + esc(x) + '</div>').join('') : '<div class="muted">Brak – wszystko wg rozkładu.</div>') +
         '<div class="muted mt">Grupa robocza: ' + rob + ' · ekipa ręczna: ' + rec + '</div>' +
         '<div class="sec">Osoby – ile razy w ekipie</div>' + (pl.length ? '<div class="chips">' + pl.map(b => '<span class="chip sm">' + esc(b) + ' <b>' + byP[b] + '</b></span>').join('') + '</div>' : '<div class="muted">Brak danych.</div>') +
@@ -1332,15 +1345,17 @@
       H.order.filter(id => id !== x.plan).map(id => '<option value="' + id + '"' + (x.real === id ? ' selected' : '') + '>przygotowała: ' + esc(gName(id)) + '</option>').join('') +
       '<option value="r"' + (x.real === 'r' ? ' selected' : '') + '>grupa robocza</option><option value="m"' + (x.real === 'm' ? ' selected' : '') + '>ekipa złożona ręcznie</option><option value="x">nie było</option></select>';
     const row = (x, isPast) => x.skip ? '<div class="row hrow skip"><b class="hd">' + SH[fromIso(x.d).getDay()] + ' ' + dm(x.d) + '</b><span class="grow muted">' + (x.d >= iso(new Date()) ? 'pominięty termin' : 'nie było') + ' <button class="btn text sm" data-act="harm-unx" data-a="' + x.d + '">cofnij</button></span></div>'
-      : '<div class="hrow' + (me && x.who === me.id ? ' mine' : '') + '"><div class="row"><b class="hd">' + SH[fromIso(x.d).getDay()] + ' ' + dm(x.d) + '</b><span class="grow">' + esc(gName(x.who)) + (me && x.who === me.id ? ' <span class="muted">(moja)</span>' : '') + '</span>' + (isPast || x.d === td ? sel(x) : '<button class="btn text sm" data-act="harm-skip" data-a="' + x.d + '" title="Tego dnia nie ma (np. inna celebracja) – kolejka przesuwa się dalej">⊘ pomiń</button>') + '</div>' +
+      : '<div class="hrow' + (me && x.who === me.id ? ' mine' : '') + '"><div class="row"><b class="hd">' + SH[fromIso(x.d).getDay()] + ' ' + dm(x.d) + '</b>' + (H.typ === 'mix' ? KTAG[x.k] : '') + '<span class="grow">' + esc(gName(x.who)) + (me && x.who === me.id ? ' <span class="muted">(moja)</span>' : '') + '</span>' + (isPast || x.d === td ? sel(x) : '<button class="btn text sm" data-act="harm-skip" data-a="' + x.d + '" title="Tego dnia nie ma (np. inna celebracja) – kolejka przesuwa się dalej">⊘ pomiń</button>') + '</div>' +
         ((x.who === 'r' || x.who === 'm') ? '<div class="muted" data-act="harm-team" data-a="' + x.d + '">Kto: ' + (H.team[x.d] && H.team[x.d].length ? esc(H.team[x.d].join(', ')) : 'dotknij, aby zaznaczyć osoby') + ' ›</div>' : '') + '</div>';
-    let h = '<div class="card"><h2>' + esc(H.nazwa) + '</h2><div class="muted">' + DOWN[H.dow] + (H.co > 1 ? ', co ' + H.co + ' tygodnie' : ', co tydzień') + ' · od ' + plDate(H.start) + '. Gdy przygotuje inna grupa niż w rozkładzie, zaznacz to – zamienią się miejscami. „⊘ pomiń” – termin odpada (np. inna celebracja), kolejne grupy przesuwają się dalej.</div>' +
+    let h = '<div class="card"><h2>' + esc(H.nazwa) + '</h2><div class="muted">' + hDays(H) + (H.co > 1 ? ', co ' + H.co + ' tygodnie' : ', co tydzień') + ' · od ' + plDate(H.start) + '. Gdy przygotuje inna grupa niż w rozkładzie, zaznacz to – zamienią się miejscami. „⊘ pomiń” – termin odpada (np. inna celebracja), kolejne grupy przesuwają się dalej.</div>' +
       (past.length ? '<div class="sec">Ostatnie</div>' + past.map(x => row(x, true)).join('') : '') +
       '<div class="sec">Najbliższe</div>' + fut.map(x => row(x, false)).join('') +
       '<div class="chips mt">' + [8, 12, 26].map(n => '<button class="chip sm' + ((H.weeks || 12) === n ? ' on' : '') + '" data-act="harm-weeks" data-a="' + n + '">' + n + ' terminów</button>').join('') + '</div>' +
       '<button class="btn full mt" data-act="harm-sms">✉ Wyślij harmonogram SMS-em</button></div>';
     h += '<div class="card"><h2>Ustawienia</h2><label class="lbl">Nazwa</label><input type="text" data-ch="harm-name" value="' + esc(H.nazwa) + '">' +
-      '<div class="row"><div class="grow"><label class="lbl">Dzień</label><select data-ch="harm-dow">' + DOWN.map((n, i) => '<option value="' + i + '"' + (H.dow === i ? ' selected' : '') + '>' + n + '</option>').join('') + '</select></div>' +
+      (H.typ === 'mix' ? '<div class="row"><div class="grow"><label class="lbl">Liturgia Słowa</label><select data-ch="harm-dls">' + DOWN.map((n, i) => '<option value="' + i + '"' + (H.dls === i ? ' selected' : '') + '>' + n + '</option>').join('') + '</select></div>' +
+        '<div class="grow"><label class="lbl">Eucharystia</label><select data-ch="harm-deu">' + DOWN.map((n, i) => '<option value="' + i + '"' + (H.deu === i ? ' selected' : '') + '>' + n + '</option>').join('') + '</select></div></div><div class="row">'
+      : '<div class="row"><div class="grow"><label class="lbl">Dzień</label><select data-ch="harm-dow">' + DOWN.map((n, i) => '<option value="' + i + '"' + (H.dow === i ? ' selected' : '') + '>' + n + '</option>').join('') + '</select></div>') +
       '<div class="grow"><label class="lbl">Jak często</label><select data-ch="harm-co">' + [1, 2, 3, 4, 5, 6, 8, 12].map(n => '<option value="' + n + '"' + (H.co === n ? ' selected' : '') + '>' + (n === 1 ? 'co tydzień' : 'co ' + n + ' tyg.') + '</option>').join('') + '</select></div></div>' +
       '<label class="lbl">Pierwszy termin</label><input type="date" data-ch="harm-start" value="' + H.start + '">' +
       '<label class="lbl">Grupy biorące udział – kolejność</label>' +
@@ -1367,7 +1382,10 @@
       '<label class="row mt"><input type="checkbox" data-ch="hsms-all"' + (m.all ? ' checked' : '') + '><span class="grow">Dołącz cały rozkład</span></label>' +
       '<label class="row"><input type="checkbox" data-ch="hsms-hi"' + (m.hello ? ' checked' : '') + '><span class="grow">Powitanie „' + pokoj() + ', {imię}!”</span></label>' +
       '<label class="lbl">Podgląd</label><div class="msgprev">' + esc(msg(S.owner)) + '</div>' +
-      '<label class="lbl">Do kogo</label>' + ppl.map(p => '<label class="row chk"><input type="checkbox" data-ch="hsms-p" data-a="' + esc(p.n) + '"' + (m.off[p.n] ? '' : ' checked') + '><span class="grow">' + esc(p.n) + '</span><span class="muted">' + (p.tel ? esc(p.tel) : 'brak numeru') + '</span></label>').join(''),
+      '<label class="lbl">Do kogo</label><div class="chips"><button class="chip" data-act="harm-smsto" data-a="1">Wszyscy</button><button class="chip" data-act="harm-smsto" data-a="2">Wszyscy+</button><button class="chip" data-act="harm-smsto" data-a="0">Nikt</button>' +
+        (Object.keys(S.katech || {}).length ? '<button class="chip" data-act="harm-smsto" data-a="k">K – katechiści</button>' : '') +
+        (S.grupy || []).map(g => '<button class="chip" data-act="harm-smsto" data-a="g:' + g.id + '"><i class="gdot" style="background:' + grpColor(g) + '"></i>' + esc(g.nazwa) + '</button>').join('') + '</div>' +
+      ppl.map(p => '<label class="row chk"><input type="checkbox" data-ch="hsms-p" data-a="' + esc(p.n) + '"' + (m.off[p.n] ? '' : ' checked') + '><span class="grow">' + esc(p.n) + '</span><span class="muted">' + (p.tel ? esc(p.tel) : 'brak numeru') + '</span></label>').join(''),
       '<button class="btn" data-act="harm-smsgo">Dalej ▶</button>');
   }
   function teamDialog(d) {
@@ -1378,9 +1396,22 @@
   }
   function harmAct(a, v, el) {
     if (a === 'harm-open') { UI.harmId = v; go('harm1'); return true; }
-    if (a === 'harm-new') { const H = newHarm(v); harms().push(H); save(); UI.harmId = H.id; go('harm1'); return true; }
+    if (a === 'harm-x') { const X = hById(v); if (X) confirmBox('Usunąć „' + X.nazwa + '”?', 'Z historią zamian.', 'Usuń', () => { S.harms = harms().filter(x => x.id !== v); S.harmDel = S.harmDel || {}; S.harmDel[v] = Date.now(); save(); render(); }); return true; }
+    if (a === 'harm-clear') { confirmBox('Usunąć wszystkie harmonogramy?', 'Potem wybierzesz nowy, np. „Liturgia Słowa + Eucharystia (jeden ciąg)”.', 'Usuń wszystkie', () => { S.harmDel = S.harmDel || {}; harms().forEach(x => { S.harmDel[x.id] = Date.now(); }); S.harms = []; save(); render(); }); return true; }
+    if (a === 'harm-new' && !(el && el.dataset.force)) { const ex = harms().find(h => h.typ === v); if (ex) { confirmBox('Masz już „' + ex.nazwa + '”', 'Otworzyć istniejący? „Nowy” doda drugi taki sam harmonogram.', 'Otwórz istniejący', () => { UI.harmId = ex.id; go('harm1'); }); setTimeout(() => { const f = document.querySelector('#modal .sh-f'); if (f) f.insertAdjacentHTML('afterbegin', '<button class="btn text" data-act="harm-new" data-a="' + v + '" data-force="1">Nowy</button>'); }, 0); return true; } }
+    if (a === 'harm-new') { closeModal(); const H = newHarm(v); H.ts = Date.now(); harms().push(H); save(); UI.harmId = H.id; go('harm1'); return true; }
     if (a === 'harm-stat') { UI.hStat = v; render(); return true; }
+    if (a === 'harm-smsto') {   // jak w rozpisce: Wszyscy / Wszyscy+ / Nikt / katechiści / grupa
+      const m = modalState; if (!m || m.kind !== 'hsms') return true;
+      const g = v.indexOf('g:') === 0 ? (S.grupy || []).find(x => x.id === v.slice(2)) : null;
+      m.off = {}; peopleOf([S.wspAktywna]).forEach(p => {
+        const inn = g ? (g.osoby || []).indexOf(p.n) >= 0 : v === 'k' ? !!(S.katech || {})[p.n] : v === '2' ? !isDead(p.n) : v === '1' ? massOK(p.n) : false;
+        if (!inn) m.off[p.n] = 1;
+      });
+      const sc = document.querySelector('.sh-b'), y = sc ? sc.scrollTop : 0; smsDialog(); const s2 = document.querySelector('.sh-b'); if (s2) s2.scrollTop = y; return true;
+    }
     const H = hById(UI.harmId); if (!H) return true;
+    if (!/^harm-(sms|team|tok)$/.test(a)) H.ts = Date.now();   // znacznik zmiany – przy synchronizacji konta wygrywa nowszy harmonogram
     switch (a) {
       case 'harm-weeks': H.weeks = +v; break;
       case 'harm-mv': { const i = H.order.indexOf(v), j = i + (+el.dataset.b); if (i < 0 || j < 0 || j >= H.order.length) return true; H.order.splice(j, 0, H.order.splice(i, 1)[0]); break; }
@@ -1393,11 +1424,11 @@
       case 'harm-tok': closeModal(); render(); return true;
       case 'harm-sms': modalState = null; smsDialog(); return true;
       case 'harm-smsgo': { const items = modalState.items(); sendAllAuto(items, null, H.nazwa); return true; }
-      case 'harm-del': confirmBox('Usunąć harmonogram „' + H.nazwa + '”?', 'Z historią zamian.', 'Usuń', () => { S.harms = harms().filter(x => x.id !== H.id); save(); go('harm'); }); return true;
+      case 'harm-del': confirmBox('Usunąć harmonogram „' + H.nazwa + '”?', 'Z historią zamian.', 'Usuń', () => { S.harms = harms().filter(x => x.id !== H.id); S.harmDel = S.harmDel || {}; S.harmDel[H.id] = Date.now(); save(); go('harm'); }); return true;
       case 'harm-restart': confirmBox('Zacząć od nowa?', 'Najbliższy termin (' + DOWN[H.dow] + ') przygotuje ' + (myGrp() ? myGrp().nazwa : 'pierwsza grupa') + ', dalej po kolei. Zapisane zamiany zostaną wyczyszczone.', 'Zacznij', () => {
         const me = myGrp(), i = me ? H.order.indexOf(me.id) : -1;
         if (i > 0) H.order = H.order.slice(i).concat(H.order.slice(0, i));
-        H.start = iso(nextDow(H.dow)); H.real = {}; H.team = {}; save(); render(); }); return true;
+        H.start = H.typ === 'mix' ? [nextDow(H.dls), nextDow(H.deu)].map(iso).sort()[0] : iso(nextDow(H.dow)); H.real = {}; H.team = {}; save(); render(); }); return true;
       default: return false;
     }
     save(); render(); return true;
@@ -1409,11 +1440,14 @@
       smsDialog(); return true;
     }
     const H = hById(UI.harmId); if (!H) return true;
+    H.ts = Date.now();
     switch (ch) {
       case 'harm-real': if (el.value) H.real[v] = el.value; else delete H.real[v]; break;
       case 'harm-dow': H.dow = +el.value; H.start = iso(nextDow(H.dow, H.start)); break;
+      case 'harm-dls': H.dls = +el.value; break;
+      case 'harm-deu': H.deu = +el.value; break;
       case 'harm-co': H.co = +el.value; break;
-      case 'harm-start': if (el.value) { H.start = el.value; H.dow = fromIso(el.value).getDay(); } break;
+      case 'harm-start': if (el.value) { H.start = el.value; if (H.typ !== 'mix') H.dow = fromIso(el.value).getDay(); } break;
       case 'harm-name': H.nazwa = el.value.trim() || H.nazwa; save(true); return true;
       default: return false;
     }

@@ -913,3 +913,17 @@ html.desk .bibbar { left: 260px; bottom: 18px; }
 .kt { padding: 10px 0; border-bottom: 1px dashed rgba(127,100,70,.35); }
 .kt-s { gap: 8px; align-items: center; }
 .kt-v { min-width: 70px; text-align: right; color: var(--accent); }
+
+/* kreator arkusza */
+.kr .row[data-act] { cursor: pointer; gap: 10px; }
+.kr-n { width: 30px; height: 30px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: rgba(127,100,70,.2); font-weight: 700; flex: none; }
+.kr.on .kr-n { background: var(--accent); color: #fff; }
+.kr-n.ok { background: #3f7d3a; color: #fff; }
+.kr:not(.on) h2 { opacity: .75; }
+.kr-l { padding-left: 20px; margin: 8px 0; line-height: 1.5; }
+.kr-l li { margin-bottom: 6px; }
+.kr-code { width: 100%; height: 180px; font-family: monospace; font-size: 11px; }
+
+.ktag { font-size: 11px; font-weight: 700; border-radius: 6px; padding: 1px 6px; margin-right: 8px; color: #fff; }
+.ktag.eu { background: #B3261E; }
+.ktag.ls { background: #2E6DA4; }

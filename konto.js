@@ -109,7 +109,13 @@
     (loc.skrutacje || []).forEach(x => { if (!x || !x.id) return; const y = sk[x.id]; if (!y) { sk[x.id] = x; ch = true; } else if ((x.ts || 0) > (y.ts || 0) || (preferLocal && JSON.stringify(x) !== JSON.stringify(y))) { sk[x.id] = x; ch = true; } });
     Object.keys(sk).forEach(k => { if (!sd[k]) out.push(sk[k]); });
     out.sort((a, b) => (b.ts || 0) - (a.ts || 0));
-    return { rozpiski: m.rz, rozpiskiDel: m.del, skrutacje: out, skrDel: sd, changed: ch };
+    // harmonogramy: po id, nowszy wygrywa, usunięte nie wracają
+    const hd = Object.assign({}, rem.harmDel || {}, loc.harmDel || {}), hm = {}, ho = [];
+    (rem.harms || []).forEach(x => { if (x && x.id) hm[x.id] = x; });
+    (loc.harms || []).forEach(x => { if (!x || !x.id) return; const y = hm[x.id]; if (!y || (x.ts || 0) > (y.ts || 0)) { if (!y || JSON.stringify(x) !== JSON.stringify(y)) ch = true; hm[x.id] = x; } });
+    Object.keys(hm).forEach(k => { if (!hd[k]) ho.push(hm[k]); });
+    if (Object.keys(loc.harmDel || {}).some(k => !(rem.harmDel || {})[k])) ch = true;
+    return { rozpiski: m.rz, rozpiskiDel: m.del, skrutacje: out, skrDel: sd, harms: loc.harms || rem.harms ? ho : undefined, harmDel: hd, changed: ch };
   }
   function onSave() {
     if (applying) return;
@@ -164,12 +170,12 @@
       const mx = mergeExtra(S, obj, localNewer);
       if (localNewer) {
         applying = true;
-        try { S.rozpiski = mx.rozpiski; S.rozpiskiDel = mx.rozpiskiDel; S.skrutacje = mx.skrutacje; S.skrDel = mx.skrDel; if (window.RZ) RZ.ensure(); save(true); } finally { applying = false; }
+        try { S.rozpiski = mx.rozpiski; S.rozpiskiDel = mx.rozpiskiDel; S.skrutacje = mx.skrutacje; S.skrDel = mx.skrDel; if (mx.harms) S.harms = mx.harms; S.harmDel = mx.harmDel; if (window.RZ) RZ.ensure(); save(true); } finally { applying = false; }
         S.konto.changed = Math.max(Date.now(), r.ts + 1);   // wersja tego urządzenia ma być nowsza niż ta w arkuszu (inaczej arkusz ją odrzuci)
         push(false); render(); return;
       }
       const keep = {}; LOCAL_KEYS.forEach(k => { keep[k] = S[k]; });
-      Object.assign(obj, { rozpiski: mx.rozpiski, rozpiskiDel: mx.rozpiskiDel, skrutacje: mx.skrutacje, skrDel: mx.skrDel });
+      Object.assign(obj, { rozpiski: mx.rozpiski, rozpiskiDel: mx.rozpiskiDel, skrutacje: mx.skrutacje, skrDel: mx.skrDel, harmDel: mx.harmDel }); if (mx.harms) obj.harms = mx.harms;
       applying = true;
       try {
         S = normalizeState(Object.assign(obj, keep));

@@ -21,7 +21,7 @@ const CAT_SHORT = ['H', 'P', 'A', 'E'];
 const CAT_LABEL = ['Historyczne', 'Prorockie', 'Apostoł', 'Ewangelia'];
 const WISDOM = ['Hi', 'Prz', 'Koh', 'Mdr', 'Syr'];
 const NAV_OF = { start: 'start', temat: 'przyg', czytania: 'przyg', slowo: 'przyg', eucharystia: 'przyg', wiecej: 'wiecej', przyg: 'przyg', moje: 'przyg',
-  skrutacja: 'start', biblia: 'start', kkk: 'start', oglosz: 'start', slepiec: 'start', abc: 'start', harm: 'przyg', harm1: 'harm', hz: 'przyg', hz1: 'hz', wspolnota: 'wspolnota', spiewnik: 'start', biblioteka: 'start', kantorzy: 'start', slownik: 'start', archiwum: 'przyg', kalendarz: 'kalendarz', zdjecia: 'start', rozpiska: 'przyg', katechezy: 'start' };
+  skrutacja: 'start', biblia: 'start', kkk: 'start', oglosz: 'start', slepiec: 'start', abc: 'start', harm: 'przyg', harm1: 'harm', hz: 'przyg', hz1: 'hz', wspolnota: 'wspolnota', spiewnik: 'start', biblioteka: 'start', kantorzy: 'start', kreator: 'start', slownik: 'start', archiwum: 'przyg', kalendarz: 'kalendarz', zdjecia: 'start', rozpiska: 'przyg', katechezy: 'start' };
 const LIT_TABS = [['temat', 'Temat'], ['czytania', 'Czytania'], ['slowo', 'Liturgia Słowa']];
 function subnavToggle(show) {
   const sn = document.getElementById('subnav');
@@ -31,7 +31,7 @@ function subnavToggle(show) {
   sn.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.a === UI.view));
 }
 const TITLES = { abc: 'Neo ABC', slepiec: 'Modlitwa ślepca', hz: 'Historia zbawienia', hz1: 'Duży temat', harm: 'Harmonogramy', harm1: 'Harmonogram', oglosz: 'Ogłoszenia', przyg: 'Przygotowania', moje: 'Moje przygotowania', notatnik: 'Notatnik', wydatki: 'Kasetka', oapp: 'O aplikacji', start: 'Pokój Wam', temat: 'Temat', czytania: 'Czytania', slowo: 'Liturgia Słowa', eucharystia: 'Eucharystia',
-  wiecej: 'Ustawienia', skrutacja: 'Moja skrutacja', biblia: 'Biblia', kkk: 'Katechizm', wspolnota: 'Wspólnota', spiewnik: 'Śpiewnik', biblioteka: 'Biblioteka', kantorzy: 'Kantorzy', slownik: 'Słownik Teologii Biblijnej', archiwum: 'Archiwum', kalendarz: 'Kalendarz', zdjecia: 'Zdjęcia', rozpiska: 'Rozpiska', katechezy: 'Katechezy' };
+  wiecej: 'Ustawienia', skrutacja: 'Moja skrutacja', biblia: 'Biblia', kkk: 'Katechizm', wspolnota: 'Wspólnota', spiewnik: 'Śpiewnik', biblioteka: 'Biblioteka', kantorzy: 'Kantorzy', kreator: 'Arkusz wspólnoty', slownik: 'Słownik Teologii Biblijnej', archiwum: 'Archiwum', kalendarz: 'Kalendarz', zdjecia: 'Zdjęcia', rozpiska: 'Rozpiska', katechezy: 'Katechezy' };
 const LINKS = [
   ['Droga Neokatechumenalna – Polska', 'https://neocatechumenaleiter.org/pl/'],
   ['Droga Neokatechumenalna – na świecie', 'https://neocatechumenaleiter.org/'],
@@ -280,7 +280,7 @@ function replacePerson(old, nw) {
     if (nw) S.kolory[nw] = S.kolory[old];
     delete S.kolory[old];
   }
-  ['maile', 'nieakt', 'ice', 'urodz', 'zmarli', 'katech'].forEach(k => { if (S[k] && S[k][old] !== undefined) { if (nw) S[k][nw] = S[k][old]; delete S[k][old]; } });
+  ['maile', 'adresy', 'nieakt', 'ice', 'urodz', 'zmarli', 'katech'].forEach(k => { if (S[k] && S[k][old] !== undefined) { if (nw) S[k][nw] = S[k][old]; delete S[k][old]; } });
   const mz = curW() && curW().malz;
   if (mz && mz[old] !== undefined) { const sp = mz[old]; delete mz[old]; if (nw) { mz[nw] = sp; mz[sp] = nw; } else delete mz[sp]; }
 }
@@ -571,7 +571,7 @@ function render() {
   subnavToggle(false);
   const litBar = ['temat', 'czytania', 'slowo'].indexOf(v) >= 0 ? '<div class="littabs">' + LIT_TABS.map(t => '<button class="' + (t[0] === v ? 'on' : '') + '" data-act="tab" data-a="' + t[0] + '">' + t[1] + '</button>').join('') + '</div>' : '';
   main.innerHTML = litBar + ({ start: viewStart, temat: viewTemat, czytania: viewCzytania, slowo: viewCelebracja, eucharystia: viewEucharystia,
-    wiecej: viewWiecej, skrutacja: viewSkrutacja, slepiec: viewSlepiec, abc: () => window.ABC ? ABC.view() : '', hz: () => window.HZ ? HZ.view() : '', hz1: () => window.HZ ? HZ.viewTemat() : '', harm: () => window.KAL ? KAL.harmList() : '', harm1: () => window.KAL ? KAL.harmView() : '', oglosz: viewOglosz, biblia: () => window.BIB ? BIB.view() : '', kkk: () => window.BIB ? BIB.viewKKK() : '', wspolnota: viewWspolnota, spiewnik: viewSpiewnik, biblioteka: () => window.LIB ? LIB.view() : '', kantorzy: () => window.CEL ? CEL.view() : '', slownik: viewSlownik, archiwum: viewArchiwum, kalendarz: () => window.KAL ? KAL.view() : '', zdjecia: () => window.ZDJ ? ZDJ.view() : '', rozpiska: () => window.RZ ? RZ.view() : '', katechezy: () => window.KAT ? KAT.view() : '', wydatki: () => window.KASA ? KASA.view() : '', oapp: viewOApp, notatnik: viewNotatnik, przyg: viewPrzyg, moje: viewMoje }[v] || viewStart)();
+    wiecej: viewWiecej, skrutacja: viewSkrutacja, slepiec: viewSlepiec, abc: () => window.ABC ? ABC.view() : '', hz: () => window.HZ ? HZ.view() : '', hz1: () => window.HZ ? HZ.viewTemat() : '', harm: () => window.KAL ? KAL.harmList() : '', harm1: () => window.KAL ? KAL.harmView() : '', oglosz: viewOglosz, biblia: () => window.BIB ? BIB.view() : '', kkk: () => window.BIB ? BIB.viewKKK() : '', wspolnota: viewWspolnota, spiewnik: viewSpiewnik, biblioteka: () => window.LIB ? LIB.view() : '', kantorzy: () => window.CEL ? CEL.view() : '', kreator: () => window.KREATOR ? KREATOR.view() : '', slownik: viewSlownik, archiwum: viewArchiwum, kalendarz: () => window.KAL ? KAL.view() : '', zdjecia: () => window.ZDJ ? ZDJ.view() : '', rozpiska: () => window.RZ ? RZ.view() : '', katechezy: () => window.KAT ? KAT.view() : '', wydatki: () => window.KASA ? KASA.view() : '', oapp: viewOApp, notatnik: viewNotatnik, przyg: viewPrzyg, moje: viewMoje }[v] || viewStart)();
   deskCols(main, v);
   mainBtn();
   setTimeout(() => {   // pierwsze uruchomienie: powitanie, potem chmurki na głównych ekranach (raz na ekran)
@@ -668,6 +668,11 @@ function applySeason() {
 
 /* ===== CO NOWEGO (tylko większe zmiany) ===== */
 const CHANGES = [
+  ['16.5', ['Osoby we wspólnocie: pole „Adres” (📍 otwiera mapę; jest też na wydruku listy)', 'Harmonogram – SMS: wybór odbiorców jak w rozpisce – Wszyscy / Wszyscy+ / Nikt / K – katechiści / grupy']],
+  ['16.4', ['Harmonogramy: ✕ przy każdym na liście, „🧹 Usuń wszystkie i zacznij od nowa”, ostrzeżenie przed dodaniem drugiego takiego samego; obowiązuje najnowszy harmonogram']],
+  ['16.3', ['Harmonogramy przy „Moim koncie” na kilku urządzeniach: usunięty harmonogram już nie wraca, a nowy nie znika – wygrywa nowsza zmiana danego harmonogramu (nie całe dane z urządzenia głównego)']],
+  ['16.2', ['Harmonogram: nowa opcja „Liturgia Słowa + Eucharystia (jeden ciąg)” – grupy po kolei przez oba rodzaje celebracji; statystyki: ile Liturgii Słowa i ile Eucharystii miała każda grupa', 'Kalendarz: nowe rodzaje – Nieszpory, Akatyst, Różaniec, Głoszenie na placach']],
+  ['16.1', ['🧩 Arkusz wspólnoty – kreator dla nowej wspólnoty: nazwa, pusty Arkusz Google, gotowy kod do wklejenia (już z kluczem), wdrożenie, zgoda Google, połączenie i kod QR dla braci – wszystko krok po kroku (Start i Ustawienia → Synchronizacja)']],
   ['16.0', ['Kalendarz → „Przygotowanie Eucharystii” dla nowego terminu: gdy poprzednia Eucharystia już się odbyła, zaczyna się nowe przygotowanie (stare trafia do archiwum, nie podpina się do nowego); ekipa wg harmonogramu – do zmiany; gdy poprzednie jest w przyszłości – wybór „Nowe przygotowanie” albo „Przenieś”']],
   ['15.9', ['▶ Tryb na celebrację (Liturgia Słowa i Eucharystia): krok po kroku – kto, czytanie, pieśń w Twojej tonacji; duży tekst, ekran nie gaśnie', 'Kantorzy: pieśni z przygotowań + własne, suwak tonacji, wydruk wszystkich w wybranych tonacjach', 'Widżety na ekran główny: najbliższe spotkania, odliczanie (Pascha, Popielec, Adwent…), kalendarz miesiąca', 'Biblioteka: zakładki Śpiewnik i Słownik (z wyszukiwarką) oraz Śpiewnik z nutami – przy pieśni przycisk „♫ Nuty” (po zeskanowaniu pliku z nutami)', '＋ Książka – dodaj dowolny PDF; dostaje ikonę z pierwszą literą nazwy, którą możesz pokazać na ekranie głównym (też Mszalik, Tematy…)']],
   ['15.8', ['Biblioteka: działają odnośniki w PDF (spis treści Mszalika itd.) – dotknij, przeskakuje; ↩ wraca', 'Mszalik: pełny spis z zakładek pliku; tytuł w podglądzie pokazuje bieżący rozdział', 'Czytania (przygotowanie Liturgii Słowa): przy każdym czytaniu 📜 – otwiera to czytanie z pliku „Tematy” (hasło → tabela → czytanie)', 'Duże pliki PDF czytane częściami – mniej pamięci, szybciej']],
@@ -820,6 +825,7 @@ const ICONS = {
   harm: '<rect class="f" x="7" y="10" width="34" height="30" rx="4"/><path d="M7 18h34M15 6v8M33 6v8"/><path d="M14 25h6M14 32h6M26 25h8M26 32h8" class="fl"/>',
   oglosz: '<path class="f" d="M8 20l22-9v26L8 28z"/><path d="M30 11l8-3v32l-8-3M8 20v8M13 30l3 9h5l-2-8"/>',
   biblia: '<path class="f" d="M24 12c-5-3-11-4-17-3v26c6-1 12 0 17 3 5-3 11-4 17-3V9c-6-1-12 0-17 3z"/><path d="M24 12v26"/><path d="M11 16c3 0 6 1 9 2M11 21c3 0 6 1 9 2M28 18c3-1 6-2 9-2M28 23c3-1 6-2 9-2"/>',
+  kreator: '<rect class="f" x="8" y="8" width="32" height="32" rx="3"/><path d="M8 18h32M8 28h32M19 8v32"/><path d="M30 33l4 4 7-9"/>',
   kantorzy: '<path class="f" d="M18 34V12l20-5v22"/><circle class="f" cx="13" cy="34" r="5"/><circle class="f" cx="33" cy="29" r="5"/><path d="M18 18l20-5"/>',
   biblioteka: '<path class="f" d="M8 8h8v32H8zM18 8h8v32h-8z"/><path class="f" d="M29 10l7-2 7 30-7 2z"/><path d="M10 14h4M20 14h4M10 34h4M20 34h4"/>',
   kkk: '<path class="f" d="M12 6h22c2 0 3 1 3 3v31c0 1-1 2-2 2H14c-2 0-3-1-3-3V8c0-1 0-2 1-2z"/><path d="M24 12v14M18 17h12" class="fl"/><path d="M16 32h16M16 36h11"/>',
@@ -917,6 +923,7 @@ const TILES = [
   ['kkk', 'Katechizm', 'KKK – szukaj po numerze i słowie'],
   ['slownik', 'Słownik', 'Teologii Biblijnej'],
   ['spiewnik', 'Śpiewnik', 'pieśni, tonacje, wyszukiwarka'],
+  ['kreator', 'Arkusz wspólnoty', 'zbuduj synchronizację dla swojej wspólnoty – krok po kroku'],
   ['kantorzy', 'Kantorzy', 'tonacje pieśni, wydruk dla kantorów'],
   ['biblioteka', 'Biblioteka', 'śpiewnik, słownik, mszalik, nuty, Tematy, Twoje książki'],
   ['kalendarz', 'Kalendarz', 'celebracje, przygotowania, święta'],
@@ -1611,6 +1618,7 @@ function viewWiecej() {
   const bez = (window.KONTO ? KONTO.card() : '') +
     '<div class="card"><h2>Synchronizacja z Arkuszem</h2>' +
     '<div class="muted">Najprościej: w arkuszu menu „Przygotowanie → Kod połączenia (QR)” i zeskanuj go niżej w „Wspólne przygotowanie”. Albo wpisz ręcznie:</div>' +
+    '<button class="btn ghost full mt" data-act="tab" data-a="kreator">🧩 Nowa wspólnota – zbuduj własny arkusz (krok po kroku)</button>' +
     '<label class="lbl">Adres Web App (…/exec)</label><input type="url" id="syncUrl" value="' + esc(S.syncUrl) + '">' +
     '<label class="lbl">Token</label><input type="password" id="syncToken" value="' + esc(S.syncToken) + '">' +
     '<label class="row mt"><span class="grow">Lista braci z arkusza</span><input type="checkbox" data-ch="braciaZArkusza"' + (S.braciaZArkusza ? ' checked' : '') + '></label>' +
@@ -1951,6 +1959,7 @@ function viewWspolnota() {
               '<button class="icon" data-act="sms" data-a="' + esc(b) + '" title="SMS">✉</button>' +
               '<button class="icon wa" data-act="wa" data-a="' + esc(b) + '" title="WhatsApp">W</button>' : '') +
             (mail ? '<button class="icon" data-act="link" data-a="mailto:' + esc(mail) + '" title="E-mail">@</button>' : '') +
+            ((S.adresy || {})[b] ? '<button class="icon" data-act="link" data-a="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(S.adresy[b]) + '" title="' + esc(S.adresy[b]) + '">📍</button>' : '') +
             (ice && ice.tel ? '<button class="icon ice" data-act="link" data-a="tel:' + esc(ice.tel.replace(/\s/g, '')) + '" title="Kontakt w nagłej sytuacji: ' + esc(ice.n || '') + '">SOS</button>' : '') + '</div></div>';
         }).join('') + '</div>' + (F ? '' : DRAG) + '</div>';
       };
@@ -2132,7 +2141,7 @@ function peopleDocHtml() {
       n++;
       const ice = (S.ice || {})[b], mail = (S.maile || {})[b], ro = rolesOf(b);
       rows += '<tr' + (isAkt(b) ? '' : ' class="ina"') + '><td class="n">' + n + '</td><td><b>' + e(b) + '</b>' + (ro.length ? '<div class="d">' + e(ro.join(', ')) + '</div>' : '') + (isAkt(b) ? '' : '<div class="d">' + stLbl(b) + '</div>') + '</td>' +
-        '<td class="t">' + e(S.telefony[b] || '') + '</td><td>' + (mail ? e(mail) : '') + (ice && ice.tel ? '<div class="d">SOS: ' + e((ice.n ? ice.n + ' ' : '') + ice.tel) + '</div>' : '') + '</td></tr>';
+        '<td class="t">' + e(S.telefony[b] || '') + '</td><td>' + (mail ? e(mail) : '') + ((S.adresy || {})[b] ? '<div class="d">' + e(S.adresy[b]) + '</div>' : '') + (ice && ice.tel ? '<div class="d">SOS: ' + e((ice.n ? ice.n + ' ' : '') + ice.tel) + '</div>' : '') + '</td></tr>';
     });
   });
   return '<html><head><meta charset="utf-8"><title>Lista braci</title><style>' +
@@ -2141,7 +2150,7 @@ function peopleDocHtml() {
     'td.t{white-space:nowrap;font-size:12pt} .d{color:#555;font-size:9.5pt;margin-top:2px} tr.day td{color:#fff;font-weight:bold;-webkit-print-color-adjust:exact;print-color-adjust:exact} .cnt{font-weight:normal;opacity:.85}' +
     'tr.ina td{color:#999} th{background:#f3ead7;border:1px solid #bbb;padding:6px 8px;text-align:left} tr{page-break-inside:avoid;break-inside:avoid}</style></head><body>' +
     '<h1>✝ ' + e(w.nazwa || 'Wspólnota') + ' – lista braci</h1><p class="s">' + (w.region ? e(w.region) + ' · ' : '') + 'stan na ' + plDate(today()) + ' · ' + S.bracia.length + ' osób</p>' +
-    '<table><tr><th>#</th><th>Imię i nazwisko</th><th>Telefon</th><th>E-mail / kontakt SOS</th></tr>' + rows + '</table></body></html>';
+    '<table><tr><th>#</th><th>Imię i nazwisko</th><th>Telefon</th><th>E-mail / adres / kontakt SOS</th></tr>' + rows + '</table></body></html>';
 }
 function sortPeople(how) {
   const U = personUnits(), uRole = u => Math.min.apply(null, u.map(roleRank));
@@ -3807,6 +3816,7 @@ document.addEventListener('click', ev => {
   if (window.BIB && BIB.act(act, a, el)) return;
   if (window.LIB && LIB.act(act, a, el)) return;
   if (window.CEL && CEL.act(act, a, el)) return;
+  if (window.KREATOR && KREATOR.act(act, a, el)) return;
   if (window.HZ && HZ.act(act, a, el)) return;
   if (window.ABC && ABC.act(act, a, el)) return;
   if (window.WYG && WYG.act(act, a, el)) return;
@@ -4370,6 +4380,7 @@ document.addEventListener('click', ev => {
       openModal('Osoba', '<label class="lbl">Imię</label><input type="text" id="osName" value="' + esc(a) + '">' +
         '<label class="lbl">Telefon</label><div class="row"><input type="tel" id="osTel" class="grow" value="' + esc(S.telefony[a] || '') + '"><button class="btn ghost" data-act="contact" data-a="edit">📇</button></div>' +
         '<label class="lbl">E-mail</label><input type="email" id="osMail" value="' + esc((S.maile || {})[a] || '') + '" placeholder="np. kasia@gmail.com" autocapitalize="off">' +
+        '<label class="lbl">Adres</label><input type="text" id="osAdr" value="' + esc((S.adresy || {})[a] || '') + '" placeholder="np. ul. Warszawska 5/3, Giżycko">' +
         '<label class="lbl">Kontakt w nagłej sytuacji (ktoś spoza Drogi)</label><div class="row"><input type="text" id="osIceN" class="grow" value="' + esc(((S.ice || {})[a] || {}).n || '') + '" placeholder="np. siostra Anna">' +
           '<input type="tel" id="osIceT" class="grow" value="' + esc(((S.ice || {})[a] || {}).tel || '') + '" placeholder="numer"></div>' +
         '<label class="lbl">Małżeństwo z</label><select id="osMalz"><option value="">— brak —</option>' +
@@ -4394,6 +4405,7 @@ document.addEventListener('click', ev => {
       const colEl = document.querySelector('#osCol .chip.on'), col = colEl && colEl.dataset.a !== '' ? +colEl.dataset.a : null;
       const kat = document.getElementById('osKat').checked, nieakt = document.getElementById('osStatus').value, ur = document.getElementById('osUr').value, sm = document.getElementById('osSm').value, mail = document.getElementById('osMail').value.trim(), malz = document.getElementById('osMalz').value;
       const iceN = document.getElementById('osIceN').value.trim(), iceT = document.getElementById('osIceT').value.trim();
+      const adr = (document.getElementById('osAdr') || { value: '' }).value.trim();
       closeModal();
       if (!v) return;
       if (v !== old && S.bracia.indexOf(v) >= 0) { toast('Taka osoba już jest na liście.'); return; }
@@ -4402,6 +4414,7 @@ document.addEventListener('click', ev => {
       if (nieakt) { S.nieakt[v] = nieakt === 'misja' ? 'misja' : true; S.obecni = S.obecni.filter(x => x !== v); if (S.eucharystia) S.eucharystia.obecni = S.eucharystia.obecni.filter(x => x !== v); }
       else delete S.nieakt[v];
       S.maile = S.maile || {}; if (mail) S.maile[v] = mail; else delete S.maile[v];
+      S.adresy = S.adresy || {}; delete S.adresy[old]; if (adr) S.adresy[v] = adr; else delete S.adresy[v];
       S.katech = S.katech || {}; if (kat) S.katech[v] = 1; else delete S.katech[v];
       S.urodz = S.urodz || {}; if (ur) S.urodz[v] = ur; else delete S.urodz[v];
       S.zmarli = S.zmarli || {}; if (sm) { S.zmarli[v] = sm; S.obecni = S.obecni.filter(x => x !== v); } else delete S.zmarli[v];
