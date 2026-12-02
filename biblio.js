@@ -8,7 +8,8 @@
     tematy: { t: 'Tematy', d: 'czytania do haseł Słownika, prekatechumenat', full: false },
     nuty: { t: 'Śpiewnik z nutami', d: 'nuty pieśni – szukaj po tekście', full: true },
   };
-  const OWN = { songbook: 'Śpiewnik', slownik: 'Słownik' };   // mają własne widoki – w Bibliotece jako zakładki
+  ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX'].forEach((r, i) => { DOCS['lek' + (i + 1)] = { t: 'Lekcjonarz – tom ' + r, d: 'lekcjonarz mszalny', full: true, lek: i + 1, hidden: true }; });
+  const OWN = { songbook: 'Śpiewnik', slownik: 'Słownik', lek: 'Lekcjonarz' };   // mają własne widoki – w Bibliotece jako zakładki
   /** Własne książki użytkownika (dowolny PDF) – klucz b_xxxx. */
   function syncBooks() {
     Object.keys(DOCS).forEach(k => { if (DOCS[k].own) delete DOCS[k]; });
@@ -46,9 +47,12 @@
     tc.items.forEach(it => {
       if (!it.str.trim()) return;
       const y = it.transform[5], r = rows.find(z => Math.abs(z.y - y) < 2.5);
-      (r || (rows.push({ y: y, a: [] }), rows[rows.length - 1])).a.push([it.transform[4], it.str]);
+      (r || (rows.push({ y: y, a: [] }), rows[rows.length - 1])).a.push([it.transform[4], it.str, it.width || 0, Math.hypot(it.transform[0], it.transform[1]) || 10]);
     });
-    return rows.sort((a, b) => b.y - a.y).map(r => r.a.sort((a, b) => a[0] - b[0]).map(x => x[1]).join(' ').replace(/\s+/g, ' ').trim());
+    // kawałki stykające się (np. „PAŃ”+„SKIEGO”) łączone bez spacji
+    return rows.sort((a, b) => b.y - a.y).map(r => { const A = r.a.sort((a, b) => a[0] - b[0]); let o = '';
+      A.forEach((x, i) => { if (i) { const pv = A[i - 1], gap = x[0] - (pv[0] + pv[2]); o += gap > x[3] * 0.18 || !pv[2] ? ' ' : ''; } o += x[1]; });
+      return o.replace(/\s+/g, ' ').trim(); });
   }
   const TOCRX = /([A-ZĄĆĘŁŃÓŚŹŻa-ząćęłńóśźż„][^.]{1,90}?)\s*(?:\.\s?){3,}\s*(\d{1,4})(?!\d)/g;
   const cmp = s => norm(s).replace(/[^\p{L}\p{N}]/gu, '');
@@ -87,6 +91,7 @@
       } catch (e) { /* bez zakładek */ }
       const off = findOffset(texts, toc), d = { n: n, off: off, toc: outl.length >= 3 ? outl : toc.map(e => ({ t: e.t, p: e.p + off })), pre: pre.map(e => Object.assign(e, { p: e.p + off })) };
       if (DOCS[key].full) d.pages = texts;
+      if (DOCS[key].lek && window.LEK) { d.ix = LEK.index(lines); d.title = LEK.title(lines); }
       if (key === 'nuty') { d.sp = {}; texts.forEach((t, i) => { const re = /piewnik[^,]{0,10},\s*str\.?\s*(\d+)/g; let m; while ((m = re.exec(t))) if (d.sp[m[1]] === undefined) d.sp[m[1]] = i; }); }
       keep(key, d);
       msg('Gotowe: ' + (d.pages ? d.pages.length + ' stron do szukania' : 'spis ' + d.toc.length + ' haseł') + (d.toc.length && key !== 'tematy' ? ', spis treści: ' + d.toc.length : '') + (pre.length ? ', tematów prekatechumenatu: ' + pre.length : '') + '.');
@@ -98,9 +103,9 @@
   function view() {
     syncBooks();
     const k = DOCS[UI.libK] || OWN[UI.libK] ? UI.libK : 'mszalik', D = DOCS[k], d = ld(k), n = pdfPages(k);
-    let h = '<div class="chips">' + Object.keys(OWN).concat(Object.keys(DOCS)).map(x => '<button class="chip' + (x === k ? ' on' : '') + '" data-act="lib-k" data-a="' + x + '">' + (OWN[x] || DOCS[x].t) + '</button>').join('') +
+    let h = '<div class="chips">' + Object.keys(OWN).concat(Object.keys(DOCS).filter(x => !DOCS[x].hidden)).map(x => '<button class="chip' + (x === k ? ' on' : '') + '" data-act="lib-k" data-a="' + x + '">' + (OWN[x] || DOCS[x].t) + '</button>').join('') +
       '<button class="chip" data-act="lib-add">＋ Książka</button></div>';
-    if (OWN[k]) return h + (k === 'songbook' ? viewSpiewnik() : viewSlownik());
+    if (OWN[k]) return h + (k === 'songbook' ? viewSpiewnik() : k === 'lek' ? (window.LEK ? LEK.view() : '') : viewSlownik());
     const T = S.libTiles || {};
     h += '<label class="row mt"><input type="checkbox" data-ch="lib-tile" data-a="' + k + '"' + (T[k] ? ' checked' : '') + '><span class="grow">Ikona „' + esc(D.t) + '” na ekranie głównym</span></label>' +
       (D.own ? '<button class="btn text sm" data-act="lib-del" data-a="' + k + '">Usuń z biblioteki</button>' : '');
@@ -179,7 +184,11 @@
     const c = cmp(name), e = d.toc.find(x => cmp(x.t) === c); return e ? e.p : -1;
   }
   function secOf(k, p) { const d = ld(k); let b = null; (d ? d.toc : []).forEach(e => { if (e.p <= p && (!b || e.p >= b.p)) b = e; }); return b; }
-  const titleOf = (k, p) => { const sec = secOf(k, p); return DOCS[k].t + (sec ? ' – ' + sec.t : ''); };
+  const titleOf = (k, p) => {
+    const d = ld(k);
+    if (d && d.ix) { let b = null; d.ix.forEach(e => { if (e.p <= p && e.d && (!b || e.p >= b.p)) b = e; }); return 'Lekcjonarz ' + ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX'][DOCS[k].lek] + (b ? ' – ' + b.d : ''); }
+    const sec = secOf(k, p); return DOCS[k].t + (sec ? ' – ' + sec.t : '');
+  };
   function openDoc(k, p) { openPdfPage(k, p, titleOf(k, p)); }
 
   /* ---------- odnośniki w PDF (spis treści, hasło → tabela → czytanie) ---------- */
@@ -339,7 +348,7 @@
     if (ch !== 'lib-tile') return false;
     S.libTiles = S.libTiles || {}; if (el.checked) S.libTiles[v] = 1; else delete S.libTiles[v]; save(true); return true;
   }
-  function picked(key) { if (!DOCS[key]) return false; delete DOC[key]; LD[key] = null; keep(key, null); UI.libK = key; UI.libMsgK = key; scan(key); return true; }
+  function picked(key) { if (!DOCS[key]) return false; delete DOC[key]; LD[key] = null; keep(key, null); UI.libK = DOCS[key].lek ? 'lek' : key; UI.libMsgK = key; scan(key); return true; }
 
-  window.LIB = { tiles: tiles, letterIcon: letterIcon, change: change, syncBooks: syncBooks, view: view, act: act, input: input, picked: picked, temPage: temPage, notesPage: notesPage, temOk: temOk, openRef: openRef, bar: bar, afterViewer: afterViewer, renderTr: renderTr, trParts: trParts, isChordStr: isChordStr, DOCS: DOCS };
+  window.LIB = { ld: ld, scan: scan, openDoc: openDoc, tiles: tiles, letterIcon: letterIcon, change: change, syncBooks: syncBooks, view: view, act: act, input: input, picked: picked, temPage: temPage, notesPage: notesPage, temOk: temOk, openRef: openRef, bar: bar, afterViewer: afterViewer, renderTr: renderTr, trParts: trParts, isChordStr: isChordStr, DOCS: DOCS };
 })();

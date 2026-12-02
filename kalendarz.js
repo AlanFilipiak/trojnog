@@ -575,7 +575,7 @@
   function widgetPush() {
     if (!A || !A.setWidget) return;
     try {
-      const t = new Date(), a = iso(t), y = t.getFullYear(), L = liturgy(t), cd = [];
+      const t = new Date(), a = iso(t), y = t.getFullYear(), L = liturgy(litNow()), cd = [];
       [y, y + 1].forEach(Y => { const e = easter(Y);
         cd.push({ n: 'Paschy', d: iso(addDays(e, -1)), c: '#C9A227' }, { n: 'Środy Popielcowej', d: iso(addDays(e, -46)), c: '#9C6ADE' }, { n: 'Pięćdziesiątnicy', d: iso(addDays(e, 49)), c: '#E5533D' },
           { n: 'Adwentu', d: iso(adventStart(Y)), c: '#9C6ADE' }, { n: 'Bożego Narodzenia', d: Y + '-12-25', c: '#F3E2B6' }); });
@@ -1271,21 +1271,26 @@
     const Q = H.order.slice(), out = [], td = iso(new Date());
     if (!Q.length) return out;
     let d = fromIso(H.start), fut = 0;
-    const mix = H.typ === 'mix', st = fromIso(H.start).getTime();
-    for (let k = 0; k < (mix ? 3650 : 520) && fut < nFut; k++, d = addDays(d, mix ? 1 : 7 * (H.co || 1))) {
-      let kind = H.typ;
-      if (mix) {   // jeden ciąg: dni Liturgii Słowa i Eucharystii po kolei
-        const wk = Math.floor(Math.round((d.getTime() - st) / 864e5) / 7), dw = d.getDay();
-        if (wk % (H.co || 1)) continue;
-        if (dw === H.dls) kind = 'ls'; else if (dw === H.deu) kind = 'eu'; else continue;
+    const mix = H.typ === 'mix', cel = mix || H.typ === 'eu' || H.typ === 'ls', st = fromIso(H.start).getTime();
+    // dodatkowe celebracje z kalendarza (jednorazowe, poza stałym rytmem) wchodzą do kolejki
+    const extra = {};
+    if (cel) alive().forEach(e => { if (!isCyclic(e) && e.data >= H.start && (mix ? (e.typ === 'eu' || e.typ === 'ls') : e.typ === H.typ)) extra[e.data] = e.typ; });
+    for (let k = 0; k < (cel ? 3650 : 520) && fut < nFut; k++, d = addDays(d, cel ? 1 : 7 * (H.co || 1))) {
+      let kind = H.typ, fromCal = false;
+      if (cel) {   // dzień po dniu: stały rytm (LS / Eu) + celebracje dodane w kalendarzu
+        const wk = Math.floor(Math.round((d.getTime() - st) / 864e5) / 7), dw = d.getDay(), di0 = iso(d);
+        const inRhythm = !(wk % (H.co || 1)) && (mix ? dw === H.dls || dw === H.deu : dw === H.dow);
+        if (inRhythm) kind = mix ? (dw === H.dls ? 'ls' : 'eu') : H.typ;
+        else if (extra[di0]) { kind = extra[di0]; fromCal = true; }
+        else continue;
       }
       const di = iso(d), r = H.real[di];
-      if (r === 'x') { out.push({ d: di, skip: true, k: kind }); if (di >= td) fut++; continue; }
+      if (r === 'x') { out.push({ d: di, skip: true, k: kind, cal: fromCal }); if (di >= td) fut++; continue; }
       const plan = Q[0]; let who = plan;
       if (r && r !== plan && Q.indexOf(r) > 0) { Q[Q.indexOf(r)] = plan; Q[0] = r; who = r; Q.push(Q.shift()); }
       else if (r === 'r' || r === 'm') who = r;
       else Q.push(Q.shift());
-      out.push({ d: di, plan: plan, who: who, real: r || '', k: kind });
+      out.push({ d: di, plan: plan, who: who, real: r || '', k: kind, cal: fromCal });
       if (di >= td) fut++;
     }
     return out;
@@ -1345,7 +1350,7 @@
       H.order.filter(id => id !== x.plan).map(id => '<option value="' + id + '"' + (x.real === id ? ' selected' : '') + '>przygotowała: ' + esc(gName(id)) + '</option>').join('') +
       '<option value="r"' + (x.real === 'r' ? ' selected' : '') + '>grupa robocza</option><option value="m"' + (x.real === 'm' ? ' selected' : '') + '>ekipa złożona ręcznie</option><option value="x">nie było</option></select>';
     const row = (x, isPast) => x.skip ? '<div class="row hrow skip"><b class="hd">' + SH[fromIso(x.d).getDay()] + ' ' + dm(x.d) + '</b><span class="grow muted">' + (x.d >= iso(new Date()) ? 'pominięty termin' : 'nie było') + ' <button class="btn text sm" data-act="harm-unx" data-a="' + x.d + '">cofnij</button></span></div>'
-      : '<div class="hrow' + (me && x.who === me.id ? ' mine' : '') + '"><div class="row"><b class="hd">' + SH[fromIso(x.d).getDay()] + ' ' + dm(x.d) + '</b>' + (H.typ === 'mix' ? KTAG[x.k] : '') + '<span class="grow">' + esc(gName(x.who)) + (me && x.who === me.id ? ' <span class="muted">(moja)</span>' : '') + '</span>' + (isPast || x.d === td ? sel(x) : '<button class="btn text sm" data-act="harm-skip" data-a="' + x.d + '" title="Tego dnia nie ma (np. inna celebracja) – kolejka przesuwa się dalej">⊘ pomiń</button>') + '</div>' +
+      : '<div class="hrow' + (me && x.who === me.id ? ' mine' : '') + '"><div class="row"><b class="hd">' + SH[fromIso(x.d).getDay()] + ' ' + dm(x.d) + '</b>' + (H.typ === 'mix' ? KTAG[x.k] : '') + (x.cal ? '<span class="ktag cal" title="Dodane w kalendarzu – poza stałym rytmem">📅</span>' : '') + '<span class="grow">' + esc(gName(x.who)) + (me && x.who === me.id ? ' <span class="muted">(moja)</span>' : '') + '</span>' + (isPast || x.d === td ? sel(x) : '<button class="btn text sm" data-act="harm-skip" data-a="' + x.d + '" title="Tego dnia nie ma (np. inna celebracja) – kolejka przesuwa się dalej">⊘ pomiń</button>') + '</div>' +
         ((x.who === 'r' || x.who === 'm') ? '<div class="muted" data-act="harm-team" data-a="' + x.d + '">Kto: ' + (H.team[x.d] && H.team[x.d].length ? esc(H.team[x.d].join(', ')) : 'dotknij, aby zaznaczyć osoby') + ' ›</div>' : '') + '</div>';
     let h = '<div class="card"><h2>' + esc(H.nazwa) + '</h2><div class="muted">' + hDays(H) + (H.co > 1 ? ', co ' + H.co + ' tygodnie' : ', co tydzień') + ' · od ' + plDate(H.start) + '. Gdy przygotuje inna grupa niż w rozkładzie, zaznacz to – zamienią się miejscami. „⊘ pomiń” – termin odpada (np. inna celebracja), kolejne grupy przesuwają się dalej.</div>' +
       (past.length ? '<div class="sec">Ostatnie</div>' + past.map(x => row(x, true)).join('') : '') +

@@ -659,8 +659,11 @@ function isOktawa(now) {
 }
 /** Pozdrowienie: „Pokój” albo w oktawie „Chrystus zmartwychwstał”. */
 function pokoj() { return isOktawa() ? 'Chrystus zmartwychwstał' : 'Pokój'; }
+/** Dzień liturgiczny „teraz”: w sobotę od 16:00 (Msza wigilijna) już niedziela. */
+function litNow() { const d = new Date(); return d.getDay() === 6 && d.getHours() >= 16 ? new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1, 12) : d; }
+function litVigil() { const d = new Date(); return d.getDay() === 6 && d.getHours() >= 16; }
 function applySeason() {
-  const L = liturgy(new Date()), ok = isOktawa();
+  const L = liturgy(litNow()), ok = isOktawa();
   document.documentElement.style.setProperty('--season', ok ? '#D4A72C' : L.col);
   document.body.classList.toggle('oktawa', ok);
   return L;
@@ -668,6 +671,13 @@ function applySeason() {
 
 /* ===== CO NOWEGO (tylko większe zmiany) ===== */
 const CHANGES = [
+  ['17.2', ['Harmonogramy synchronizują się z całą wspólnotą (razem z listą braci) – zmiany od odpowiedzialnych trafiają do wszystkich; nowsza zmiana wygrywa, usunięty harmonogram nie wraca']],
+  ['17.1', ['Harmonogram: Eucharystia / Liturgia Słowa dodana w kalendarzu poza stałym rytmem (np. w poniedziałek) wchodzi do kolejki – kolejne grupy przesuwają się (znaczek 📅; „⊘ pomiń”, gdy nie liczy się do kolejki)', 'Od soboty 16:00 aplikacja pokazuje już liturgię niedzielną (okres, kolor szat, rok A/B/C), także w Lekcjonarzu „Dziś” i przy sobotniej Eucharystii']],
+  ['17.0', ['Podgląd pieśni: wybór wykonania (♪ Org/PL ×2…) działa – lista pojawia się w pasku nagrań nad stroną']],
+  ['16.9', ['Nagrania pieśni z Dysku Google: podfoldery (np. wykonawcy) są czytane; kilka wykonań tej samej pieśni – wybór z listy (♪ Org ×3)', 'Śpiewnik: „🎧 Nagrania – inwentaryzacja” – która pieśń ma nagranie, która kilka, która żadnego, oraz pliki, których nie da się przypisać']],
+  ['16.8', ['Lekcjonarz: miejsce na 9 tomów (II wydanie: VII obrzędowe, VIII okolicznościowe i wotywne, IX za zmarłych)']],
+  ['16.7', ['Podgląd PDF na komputerze i tablecie poziomo: cała strona mieści się w oknie (bez ogromnego powiększenia)']],
+  ['16.6', ['Biblioteka → Lekcjonarz: wskaż do 7 tomów PDF, aplikacja robi jeden spis (okres → dzień → czytania z siglami); 📅 Dziś / Najbliższa niedziela / dzień Eucharystii; szukanie po sigli (Iz 2), nazwie dnia (3 niedziela adwentu) i w tekście', 'Eucharystia: „📕 Czytania z Lekcjonarza” na dzień celebracji']],
   ['16.5', ['Osoby we wspólnocie: pole „Adres” (📍 otwiera mapę; jest też na wydruku listy)', 'Harmonogram – SMS: wybór odbiorców jak w rozpisce – Wszyscy / Wszyscy+ / Nikt / K – katechiści / grupy']],
   ['16.4', ['Harmonogramy: ✕ przy każdym na liście, „🧹 Usuń wszystkie i zacznij od nowa”, ostrzeżenie przed dodaniem drugiego takiego samego; obowiązuje najnowszy harmonogram']],
   ['16.3', ['Harmonogramy przy „Moim koncie” na kilku urządzeniach: usunięty harmonogram już nie wraca, a nowy nie znika – wygrywa nowsza zmiana danego harmonogramu (nie całe dane z urządzenia głównego)']],
@@ -925,7 +935,7 @@ const TILES = [
   ['spiewnik', 'Śpiewnik', 'pieśni, tonacje, wyszukiwarka'],
   ['kreator', 'Arkusz wspólnoty', 'zbuduj synchronizację dla swojej wspólnoty – krok po kroku'],
   ['kantorzy', 'Kantorzy', 'tonacje pieśni, wydruk dla kantorów'],
-  ['biblioteka', 'Biblioteka', 'śpiewnik, słownik, mszalik, nuty, Tematy, Twoje książki'],
+  ['biblioteka', 'Biblioteka', 'lekcjonarz, śpiewnik, słownik, mszalik, nuty, Tematy, Twoje książki'],
   ['kalendarz', 'Kalendarz', 'celebracje, przygotowania, święta'],
   ['katechezy', 'Katechezy', 'głoszenia na mapie, zaproszenia'],
   ['zdjecia', 'Zdjęcia', 'aparat i album'],
@@ -1078,7 +1088,7 @@ function viewStart() {
   const B = {
     etap: () => (etS || (cwS && cwS.region) ? '<div class="etap center"><span class="muted">' + esc(cwS.nazwa) + (cwS.region ? ' · ' + esc(cwS.region) : '') + (etS ? ' · etap:' : '') + '</span>' + (etS ? ' <b>' + esc(etS) + '</b>' : '') + '</div>' : ''),
     szaty: () => '<div class="season"><span class="sw"></span><div><b>' + esc(L.name) + '</b> · szaty ' + esc(L.color) +
-      '<div class="muted">Rok ' + L.cycle + ' (niedziele) · rok ' + L.weekday + ' (dni powszednie)</div></div></div>',
+      '<div class="muted">Rok ' + L.cycle + ' (niedziele) · rok ' + L.weekday + ' (dni powszednie)' + (litVigil() ? ' · liturgia niedzielna od soboty wieczorem' : '') + '</div></div></div>',
     pascha: () => window.KAL ? KAL.paschaCard() : '',
     post: lentCard, adw: adventCard,
     pok: () => window.POK ? POK.card() : '',
@@ -1709,7 +1719,8 @@ function viewArchiwum() {
 function viewEucharystia() {
   const e = S.eucharystia, ob = e.obecni;
   const all = ob.length >= aktywni().length && ob.length > 0;
-  let h = '<button class="btn full" data-act="cel-mode" data-a="eu">▶ Tryb na celebrację</button>' + '<div class="card"><h2>Termin</h2><div class="row">' +
+  let h = '<button class="btn full" data-act="cel-mode" data-a="eu">▶ Tryb na celebrację</button>' +
+    (window.LEK && e.data && [1, 2, 3, 4, 5, 6, 7, 8, 9].some(i => { const d = LIB.ld('lek' + i); return d && d.ix; }) ? '<button class="btn ghost full mt" data-act="lek-day" data-a="' + e.data + '">📕 Czytania z Lekcjonarza na ' + plDate(e.data) + '</button>' : '') + '<div class="card"><h2>Termin</h2><div class="row">' +
     '<div class="grow"><label class="lbl">Data</label><input type="date" data-in="eu-data" value="' + esc(e.data) + '"></div>' +
     '<div class="grow"><label class="lbl">Godzina Eucharystii</label><input type="time" data-in="eu-t" data-a="godzEu" value="' + esc(e.godzEu || '') + '"></div>' +
     '<div class="grow"><label class="lbl">Zbiórka</label><input type="time" data-in="eu-godz" value="' + esc(e.godzina) + '"></div>' +
@@ -2037,15 +2048,19 @@ function driveId(u) {
 }
 function unent(t) { return String(t).replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').trim(); }
 /** Lista plików publicznego folderu (strona embeddedfolderview) → [{id, n}] */
-function listDrive(url, cb) {
+function listDrive(url, cb, lvl) {
+  lvl = lvl || 0;
   const id = driveId(url);
   if (!id) { cb(null, 'nieprawidłowy adres folderu'); return; }
   httpGet('https://drive.google.com/embeddedfolderview?id=' + id, (ok, html) => {
     if (!ok) { cb(null, 'brak połączenia (' + html + ')'); return; }
-    const out = [], re = /id="entry-([\w-]+)"[\s\S]*?class="flip-entry-title"[^>]*>([^<]+)</g;
+    const out = [], dirs = [], re = /id="entry-([\w-]+)"[\s\S]*?href="([^"]*)"[\s\S]*?class="flip-entry-title"[^>]*>([^<]+)</g;
     let m;
-    while ((m = re.exec(html))) out.push({ id: m[1], n: unent(m[2]) });
-    cb(out, out.length ? '' : 'folder pusty albo nieudostępniony (ustaw „Każdy z linkiem”)');
+    while ((m = re.exec(html))) { if (/\/folders\//.test(m[2])) dirs.push({ id: m[1], n: unent(m[3]) }); else out.push({ id: m[1], n: unent(m[3]) }); }
+    // podfoldery (np. wykonawca / nagranie) – do 2 poziomów; pliki dostają nazwę folderu (d)
+    if (!dirs.length || lvl >= 2) { cb(out, out.length ? '' : 'folder pusty albo nieudostępniony (ustaw „Każdy z linkiem”)'); return; }
+    let left = dirs.length;
+    dirs.forEach(dd => { listDrive(dd.id, files => { (files || []).forEach(f => { f.d = f.d ? dd.n + ' / ' + f.d : dd.n; out.push(f); }); if (--left === 0) cb(out, out.length ? '' : 'folder pusty'); }, lvl + 1); });
   });
 }
 function verNum(s) { const m = String(s).match(/(\d+(?:\.\d+)+)/); return m ? m[1].split('.').map(Number) : null; }
@@ -2100,8 +2115,29 @@ function simp(t) { return String(t || '').toLowerCase().replace(/[ąćęłńóś
 function audioFor(p, kind) {
   if (!p) return null;
   const list = S.audio[kind] || [], t = simp(p.t), n = String(p.n || '');
+  const all = audioAll(p, kind); if (all.length) return all[0];
   return list.find(f => { const s = simp(f.n); return n && (s === n || s.indexOf(n + ' ') === 0); }) ||
     (t.length >= 4 ? list.find(f => simp(f.n).indexOf(t) >= 0) : null) || null;
+}
+/** Wszystkie nagrania pieśni (różne wykonania). */
+function audioAll(p, kind) {
+  if (!p) return [];
+  const list = S.audio[kind] || [], t = simp(p.t), n = String(p.n || '');
+  const ok = s => (n && (s === n || s.indexOf(n + ' ') === 0)) || (t.length >= 4 && s.indexOf(t) >= 0);
+  return list.filter(f => ok(simp(f.n)) || (f.d && ok(simp(f.d.split(' / ').pop()))));   // nazwa pliku albo folderu pieśni
+}
+const audLbl = f => (f.d ? f.d + ' – ' : '') + f.n.replace(/\.\w{2,4}$/, '');
+function audioPick(p, kind) {
+  const L = audioAll(p, kind);
+  if (L.length === 1) { playAudio(L[0], (kind === 'org' ? 'Oryginał: ' : 'Po polsku: ') + audLbl(L[0])); return; }
+  const bar = PV && document.getElementById('pvaudio');   // w podglądzie pieśni okno byłoby pod podglądem – lista w pasku nagrań
+  if (bar) {
+    bar.innerHTML = '<div class="aud"><span class="grow">' + (kind === 'org' ? '♪ Oryginał' : '♪ Po polsku') + ' – wybierz wykonanie:</span><button class="pvb" data-act="aud-stop">✕</button></div>' +
+      L.map(f => '<button class="pvb audv" data-act="aud-play" data-a="' + f.id + '|' + kind + '">▶ ' + esc(audLbl(f)) + '</button>').join('');
+    bar.classList.remove('hidden'); return;
+  }
+  openModal((kind === 'org' ? '♪ Oryginał' : '♪ Po polsku') + ' – ' + (p.n ? p.n + '. ' : '') + p.t, '<div class="muted">Wykonania (' + L.length + '):</div>' +
+    L.map(f => '<div class="opt" data-act="aud-play" data-a="' + f.id + '|' + kind + '"><span class="grow">' + esc(audLbl(f)) + '</span><span class="eye">▶</span></div>').join(''), '');
 }
 function playAudio(f, label) {
   const bar = document.getElementById('pvaudio') || document.getElementById('audiobar');
@@ -2390,7 +2426,8 @@ function communityPayload(w) {
     if (d.kolory[b] !== undefined) kol[b] = d.kolory[b];
   });
   const mz = {}; Object.keys(w.malz || {}).forEach(b => { if (d.bracia.indexOf(b) >= 0 && d.bracia.indexOf(w.malz[b]) >= 0) mz[b] = w.malz[b]; });
-  return { by: S.owner, nazwa: w.nazwa, etap: w.etap || '', region: w.region || '', katechisci: w.katechisci || [], bracia: d.bracia.slice(), role: role, kolory: kol, grupy: d.grupy, telefony: S.wspolnota.tel ? tel : null, malz: mz, rv: 2 };
+  return { by: S.owner, nazwa: w.nazwa, etap: w.etap || '', region: w.region || '', katechisci: w.katechisci || [], bracia: d.bracia.slice(), role: role, kolory: kol, grupy: d.grupy, telefony: S.wspolnota.tel ? tel : null, malz: mz, rv: 2,
+    harms: w.id === S.wspAktywna ? (S.harms || []) : undefined, harmDel: w.id === S.wspAktywna ? (S.harmDel || {}) : undefined };
 }
 function scheduleCommunity() {
   if (!wsReady()) return;
@@ -2481,6 +2518,12 @@ function applyCommunity(w, d, ts) {
   if (d.region !== undefined) w.region = d.region;
   if (Array.isArray(d.katechisci)) w.katechisci = d.katechisci;
   if (d.malz && typeof d.malz === 'object') w.malz = d.malz;
+  if (w.id === S.wspAktywna && Array.isArray(d.harms)) {   // harmonogramy wspólnoty: po id, nowszy wygrywa, usunięte nie wracają
+    const hd = Object.assign({}, d.harmDel || {}, S.harmDel || {}), hm = {};
+    (S.harms || []).forEach(x => { if (x && x.id) hm[x.id] = x; });
+    d.harms.forEach(x => { if (!x || !x.id) return; const y = hm[x.id]; if (!y || (x.ts || 0) > (y.ts || 0)) hm[x.id] = x; });
+    S.harms = Object.keys(hm).filter(k => !hd[k]).map(k => hm[k]); S.harmDel = hd;
+  }
   w.sync = { ts: ts, by: d.by || '' };
   w.syncHash = wspHash(w);
   save(true);
@@ -2640,7 +2683,7 @@ function suggestSongs(slot) {
     });
   }
   (SLOT_CATS[slot] || []).forEach(cn => SP.piesni.forEach(p => { if (p.k.indexOf(cn) >= 0) add(p.n, 4, cn.replace('Pieśni ', '').toLowerCase()); }));
-  const season = liturgy(new Date()).cat;
+  const season = liturgy(litNow()).cat;
   if (season) SP.piesni.forEach(p => { if (p.k.indexOf(season) >= 0 && score[p.n]) add(p.n, 2, season); });
   return Object.keys(score).map(Number).sort((a, b) => score[b] - score[a] || a - b)
     .slice(0, 12).map(n => ({ p: SP_BY[n], why: why[n].slice(0, 3) }));
@@ -2828,8 +2871,8 @@ function renderViewer() {
   }
   const sp = PV.nr ? SP_BY[PV.nr] : null, ao = audioFor(sp, 'org'), ap = audioFor(sp, 'pl');
   v.innerHTML = '<div class="pvbar"><b class="grow">' + esc(PV.title) + '</b>' +
-    (ao ? '<button class="pvb" data-act="aud-org" title="Nagranie – oryginał">♪ Org</button>' : '') +
-    (ap ? '<button class="pvb" data-act="aud-pl" title="Nagranie – po polsku">♪ PL</button>' : '') +
+    (ao ? '<button class="pvb" data-act="aud-org" title="Nagranie – oryginał">♪ Org' + (audioAll(sp, 'org').length > 1 ? ' (' + audioAll(sp, 'org').length + ')' : '') + '</button>' : '') +
+    (ap ? '<button class="pvb" data-act="aud-pl" title="Nagranie – po polsku">♪ PL' + (audioAll(sp, 'pl').length > 1 ? ' (' + audioAll(sp, 'pl').length + ')' : '') + '</button>' : '') +
     (total && A && A.openPdfExternal ? '<button class="pvb" data-act="pv-ext" title="Otwórz oryginalny plik">↗ PDF</button>' : '') +
     (window.LIB ? LIB.bar() : '') + '<button class="pvb" data-act="pv-close">✕</button></div>' +
     '<div class="pvstage" id="pvstage">' + stage + '</div>' +
@@ -2840,8 +2883,18 @@ function renderViewer() {
       (PV.pick && PV.nr ? '<button class="pvb on" data-act="pv-pick">Wybierz</button>' : '') + '</div>' : '');
   v.classList.remove('hidden');
   PVZ.s = 1; PVZ.x = 0; PVZ.y = 0; pvApply();
+  pvFit();
   if (window.LIB) LIB.afterViewer();
 }
+/** Strona cała w oknie: na szerokim ekranie (komputer, tablet poziomo) szerokość wg wysokości okna – bez ogromnego powiększenia. */
+function pvFit() {
+  const im = document.getElementById('pvimg'), w = document.getElementById('pvwrap'), st = document.querySelector('#viewer .pvstage');
+  if (!im || !w || !st) return;
+  const fit = () => { if (!im.naturalWidth || im.naturalWidth < 4) return; const r = im.naturalWidth / im.naturalHeight, mw = Math.floor((st.clientHeight - 8) * r);
+    w.style.maxWidth = mw < st.clientWidth ? mw + 'px' : ''; };
+  if (im.complete) fit(); im.addEventListener('load', fit);
+}
+window.addEventListener('resize', () => { if (typeof PV !== 'undefined' && PV) pvFit(); });
 function closeViewer() {
   const v = document.getElementById('viewer');
   v.classList.add('hidden'); v.innerHTML = ''; PV = null;
@@ -2938,8 +2991,26 @@ function songStats() {
         (Object.keys(cnt).length > 15 ? '<button class="btn text sm" data-act="sp-st" data-a="more">' + (UI.spStAll ? 'tylko 15 pierwszych' : 'pokaż wszystkie') + '</button>' : '')
         : '<div class="muted">Brak danych – pieśni liczą się z celebracji dodanych do archiwum („Dodaj do archiwum” w Liturgii Słowa i Eucharystii).</div>') : '') + '</div>';
 }
+/** Inwentaryzacja nagrań: każda pieśń – ile wykonań (oryginał / po polsku), puste puste; pliki bez dopasowania. */
+function audioInv() {
+  const has = (S.audio.org || []).length + (S.audio.pl || []).length;
+  if (!has) return '';
+  const f = UI.invF || 'all', used = {};
+  const rows = SP.piesni.map(p => { const o = audioAll(p, 'org'), l = audioAll(p, 'pl'); o.concat(l).forEach(x => { used[x.id] = 1; }); return { p: p, o: o, l: l }; });
+  const nz = rows.filter(r => r.o.length + r.l.length), multi = rows.filter(r => r.o.length > 1 || r.l.length > 1), none = rows.filter(r => !r.o.length && !r.l.length);
+  const orphan = (S.audio.org || []).concat(S.audio.pl || []).filter(x => !used[x.id]);
+  const chip = (r, k) => (k === 'org' ? r.o : r.l).length ? '<button class="chip sm" data-act="aud-pick" data-a="' + r.p.n + '|' + k + '">♪ ' + (k === 'org' ? 'Org' : 'PL') + ((k === 'org' ? r.o : r.l).length > 1 ? ' ×' + (k === 'org' ? r.o : r.l).length : '') + '</button>' : '<span class="chip sm off">' + (k === 'org' ? 'Org' : 'PL') + ' —</span>';
+  let h = '<div class="card"><div class="row"><h2 class="grow">🎧 Nagrania – inwentaryzacja</h2><button class="btn text sm" data-act="inv-tgl">' + (UI.invOpen ? 'zwiń' : 'pokaż') + '</button></div>' +
+    '<div class="muted">Z nagraniem: <b>' + nz.length + '</b> z ' + rows.length + ' · kilka wykonań: <b>' + multi.length + '</b> · bez nagrania: <b>' + none.length + '</b>' + (orphan.length ? ' · nieprzypisane pliki: <b>' + orphan.length + '</b>' : '') + '</div>';
+  if (UI.invOpen) {
+    h += '<div class="chips mt">' + [['all', 'Wszystkie'], ['has', 'Z nagraniem'], ['multi', 'Kilka wykonań'], ['none', 'Bez nagrania'], ['orph', 'Nieprzypisane pliki']].map(x => '<button class="chip sm' + (f === x[0] ? ' on' : '') + '" data-act="inv-f" data-a="' + x[0] + '">' + x[1] + '</button>').join('') + '</div>';
+    if (f === 'orph') h += '<div class="muted">Te pliki nie pasują do żadnej pieśni – nazwij je numerem ze śpiewnika, np. „145 Abba Ojcze – schola.mp3”.</div>' + orphan.map(x => '<div class="opt" data-act="aud-drive" data-a="' + x.id + '"><span class="grow">' + esc(audLbl(x)) + '</span><span class="eye">↗</span></div>').join('');
+    else h += (f === 'has' ? nz : f === 'multi' ? multi : f === 'none' ? none : rows).map(r => '<div class="row inv"><span class="grow"><span class="nr">' + r.p.n + '</span>' + esc(r.p.t) + '</span>' + chip(r, 'org') + chip(r, 'pl') + '</div>').join('');
+  }
+  return h + '</div>';
+}
 function viewSpiewnik() {
-  return pdfCard('songbook') + (UI.spq.trim() ? '' : songStats()) +
+  return pdfCard('songbook') + (UI.spq.trim() ? '' : songStats() + audioInv()) +
     '<input type="search" id="spq" placeholder="Tytuł, numer, odnośnik, słowo lub fragment tekstu…" value="' + esc(UI.spq) + '" data-in="spq">' +
     '<div class="list mt" id="splist">' + spiewnikList() + '</div>';
 }
@@ -3817,6 +3888,7 @@ document.addEventListener('click', ev => {
   if (window.LIB && LIB.act(act, a, el)) return;
   if (window.CEL && CEL.act(act, a, el)) return;
   if (window.KREATOR && KREATOR.act(act, a, el)) return;
+  if (window.LEK && LEK.act(act, a, el)) return;
   if (window.HZ && HZ.act(act, a, el)) return;
   if (window.ABC && ABC.act(act, a, el)) return;
   if (window.WYG && WYG.act(act, a, el)) return;
@@ -4358,8 +4430,13 @@ document.addEventListener('click', ev => {
     case 'dupd-check': checkUpdate(); return;
     case 'dupd-inst': toast('Instaluję aktualizację…'); A.installUpdate(); return;
     case 'upd-get': openUrl('https://drive.google.com/uc?export=download&id=' + UI.updFile.id); return;
+    case 'inv-tgl': UI.invOpen = !UI.invOpen; render(); return;
+    case 'inv-f': UI.invF = a; render(); return;
+    case 'aud-play': { const q = a.split('|'), f = (S.audio[q[1]] || []).find(x => x.id === q[0]); closeModal(); if (f) playAudio(f, (q[1] === 'org' ? 'Oryginał: ' : 'Po polsku: ') + audLbl(f)); return; }
+    case 'aud-pick': { const q = a.split('|'); audioPick(SP_BY[q[0]], q[1]); return; }
     case 'aud-org': case 'aud-pl': {
-      const p = SP_BY[PV && PV.nr], f = audioFor(p, act === 'aud-org' ? 'org' : 'pl');
+      const p = SP_BY[PV && PV.nr]; if (p && audioAll(p, act === 'aud-org' ? 'org' : 'pl').length > 1) { audioPick(p, act === 'aud-org' ? 'org' : 'pl'); return; }
+      const f = audioFor(p, act === 'aud-org' ? 'org' : 'pl');
       if (f) playAudio(f, (act === 'aud-org' ? 'Oryginał: ' : 'Po polsku: ') + f.n);
       return;
     }
@@ -4589,6 +4666,7 @@ document.addEventListener('input', ev => {
   const c = S.celebration;
   if (k === 'query') { UI.query = el.value; document.getElementById('hlist').innerHTML = topicList(); return; }
   if (window.LIB && LIB.input(k, el.value)) return;
+  if (window.LEK && LEK.input(k, el.value)) return;
   if (k === 'spq') { UI.spq = el.value; document.getElementById('splist').innerHTML = spiewnikList(); return; }
   if (k === 'slq') { UI.slq = el.value; document.getElementById('sllist').innerHTML = slownikList(); return; }
   if (k === 'pq' && modalState) { modalState.query = el.value; document.getElementById('plist').innerHTML = modalState.songs ? songList() : pickerList(); return; }

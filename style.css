@@ -927,3 +927,12 @@ html.desk .bibbar { left: 260px; bottom: 18px; }
 .ktag { font-size: 11px; font-weight: 700; border-radius: 6px; padding: 1px 6px; margin-right: 8px; color: #fff; }
 .ktag.eu { background: #B3261E; }
 .ktag.ls { background: #2E6DA4; }
+
+.lek-v { gap: 8px; padding: 6px 0; border-bottom: 1px dashed rgba(127,100,70,.3); }
+.lek-t { width: 34px; text-align: center; font-family: var(--caps); color: var(--accent); }
+
+.pvwrap { margin: 0 auto; }
+
+.audv { display: block; width: 100%; text-align: left; margin-top: 6px; }
+
+.ktag.cal { background: #6b5a3a; }
