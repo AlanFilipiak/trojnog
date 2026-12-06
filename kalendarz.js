@@ -1345,7 +1345,7 @@
   function harmView() {
     const H = hById(UI.harmId); if (!H) return harmList();
     const td = iso(new Date()), me = myGrp();
-    const P = harmPlan(H, H.weeks || 12), past = P.filter(x => x.d < td).slice(-4), fut = P.filter(x => x.d >= td);
+    const P = harmPlan(H, H.weeks || 12), past = P.filter(x => x.d < td).slice(-8), fut = P.filter(x => x.d >= td);
     const sel = x => '<select data-ch="harm-real" data-a="' + x.d + '"><option value="">✓ wg rozkładu (' + esc(gName(x.plan)) + ')</option>' +
       H.order.filter(id => id !== x.plan).map(id => '<option value="' + id + '"' + (x.real === id ? ' selected' : '') + '>przygotowała: ' + esc(gName(id)) + '</option>').join('') +
       '<option value="r"' + (x.real === 'r' ? ' selected' : '') + '>grupa robocza</option><option value="m"' + (x.real === 'm' ? ' selected' : '') + '>ekipa złożona ręcznie</option><option value="x">nie było</option></select>';
@@ -1353,7 +1353,8 @@
       : '<div class="hrow' + (me && x.who === me.id ? ' mine' : '') + '"><div class="row"><b class="hd">' + SH[fromIso(x.d).getDay()] + ' ' + dm(x.d) + '</b>' + (H.typ === 'mix' ? KTAG[x.k] : '') + (x.cal ? '<span class="ktag cal" title="Dodane w kalendarzu – poza stałym rytmem">📅</span>' : '') + '<span class="grow">' + esc(gName(x.who)) + (me && x.who === me.id ? ' <span class="muted">(moja)</span>' : '') + '</span>' + (isPast || x.d === td ? sel(x) : '<button class="btn text sm" data-act="harm-skip" data-a="' + x.d + '" title="Tego dnia nie ma (np. inna celebracja) – kolejka przesuwa się dalej">⊘ pomiń</button>') + '</div>' +
         ((x.who === 'r' || x.who === 'm') ? '<div class="muted" data-act="harm-team" data-a="' + x.d + '">Kto: ' + (H.team[x.d] && H.team[x.d].length ? esc(H.team[x.d].join(', ')) : 'dotknij, aby zaznaczyć osoby') + ' ›</div>' : '') + '</div>';
     let h = '<div class="card"><h2>' + esc(H.nazwa) + '</h2><div class="muted">' + hDays(H) + (H.co > 1 ? ', co ' + H.co + ' tygodnie' : ', co tydzień') + ' · od ' + plDate(H.start) + '. Gdy przygotuje inna grupa niż w rozkładzie, zaznacz to – zamienią się miejscami. „⊘ pomiń” – termin odpada (np. inna celebracja), kolejne grupy przesuwają się dalej.</div>' +
-      (past.length ? '<div class="sec">Ostatnie</div>' + past.map(x => row(x, true)).join('') : '') +
+      // minione terminy zwinięte w archiwum (najnowsze na górze)
+      (past.length ? '<details class="harc"><summary class="sec" style="cursor:pointer">🗄 Archiwum (' + past.length + ') ›</summary>' + past.slice().reverse().map(x => row(x, true)).join('') + '</details>' : '') +
       '<div class="sec">Najbliższe</div>' + fut.map(x => row(x, false)).join('') +
       '<div class="chips mt">' + [8, 12, 26].map(n => '<button class="chip sm' + ((H.weeks || 12) === n ? ' on' : '') + '" data-act="harm-weeks" data-a="' + n + '">' + n + ' terminów</button>').join('') + '</div>' +
       '<button class="btn full mt" data-act="harm-sms">✉ Wyślij harmonogram SMS-em</button></div>';
