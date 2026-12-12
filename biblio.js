@@ -104,7 +104,8 @@
     syncBooks();
     const k = DOCS[UI.libK] || OWN[UI.libK] ? UI.libK : 'mszalik', D = DOCS[k], d = ld(k), n = pdfPages(k);
     let h = '<div class="chips">' + Object.keys(OWN).concat(Object.keys(DOCS).filter(x => !DOCS[x].hidden)).map(x => '<button class="chip' + (x === k ? ' on' : '') + '" data-act="lib-k" data-a="' + x + '">' + (OWN[x] || DOCS[x].t) + '</button>').join('') +
-      '<button class="chip" data-act="lib-add">＋ Książka</button></div>';
+      '<button class="chip" data-act="lib-add">＋ Książka</button><button class="chip' + (UI.libK === 'dysk' ? ' on' : '') + '" data-act="lib-k" data-a="dysk">📁 Dysk</button></div>';
+    if (UI.libK === 'dysk') return h.replace(/ class="chip on" data-act="lib-k" data-a="(?!dysk)/g, ' class="chip" data-act="lib-k" data-a="') + (window.driveFoldersCard ? driveFoldersCard() : '');
     if (OWN[k]) return h + (k === 'songbook' ? viewSpiewnik() : k === 'lek' ? (window.LEK ? LEK.view() : '') : viewSlownik());
     const T = S.libTiles || {};
     h += '<label class="row mt"><input type="checkbox" data-ch="lib-tile" data-a="' + k + '"' + (T[k] ? ' checked' : '') + '><span class="grow">Ikona „' + esc(D.t) + '” na ekranie głównym</span></label>' +

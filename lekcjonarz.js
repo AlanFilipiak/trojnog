@@ -128,7 +128,7 @@
       case 'lek-all': UI.lekAll = true; render(); return true;
       case 'lek-day': {
         let dt = new Date(); if (v === 'sun') dt = addDays(dt, (7 - dt.getDay()) % 7); else if (v !== '0') { const q = v.split('-'); dt = new Date(+q[0], +q[1] - 1, +q[2]); }
-        if (dt.getDay() === 6 && (v !== '0' || dt.getHours() >= 16)) dt = addDays(dt, 1);   // sobota wieczór / sobotnia Eucharystia = niedziela
+        if (dt.getDay() === 6 && (v !== '0' || (dt.getHours() >= 16 && S.neo !== false))) dt = addDays(dt, 1);   // sobota wieczór / sobotnia Eucharystia = niedziela
         const x = findDay(dt);
         if (!x) { toast('Nie znalazłem tego dnia w zeskanowanych tomach – wpisz nazwę w szukajce.'); return true; }
         UI.lekDay = x; UI.lekq = ''; UI.libK = 'lek'; if (UI.view !== 'biblioteka') go('biblioteka'); else render(); return true;

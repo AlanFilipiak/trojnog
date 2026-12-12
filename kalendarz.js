@@ -1305,6 +1305,13 @@
   function harmFor(di) { const x = harmHint('eu', di); return x ? x.who : ''; }
   function teamOf(H, x) { if (H.team[x.d] && H.team[x.d].length) return H.team[x.d]; const g = (S.grupy || []).find(y => y.id === x.who); return g ? g.osoby.slice() : []; }
 
+  /** Termin z harmonogramu → kalendarz: 📅 gdy jest już wydarzenie, ＋📅 gdy trzeba je dodać. */
+  function calEv(d, k) { return alive().find(e => e.data === d && e.typ === k); }
+  function calBtn(x, H) {
+    const k = x.k || H.typ; if (k !== 'eu' && k !== 'ls') return '';
+    const ev = calEv(x.d, k);
+    return '<button class="btn text sm" data-act="harm-cal" data-a="' + x.d + '|' + k + '" title="' + (ev ? 'Jest w kalendarzu – otwórz' : 'Dodaj do kalendarza') + '">' + (ev ? '📅✓' : '＋📅') + '</button>';
+  }
   const KTAG = { eu: '<span class="ktag eu">Eu</span>', ls: '<span class="ktag ls">LS</span>' };
   const hDays = H => H.typ === 'mix' ? 'LS: ' + DOWN[H.dls] + ', Eu: ' + DOWN[H.deu] : DOWN[H.dow];
   function harmList() {
@@ -1345,16 +1352,15 @@
   function harmView() {
     const H = hById(UI.harmId); if (!H) return harmList();
     const td = iso(new Date()), me = myGrp();
-    const P = harmPlan(H, H.weeks || 12), past = P.filter(x => x.d < td).slice(-8), fut = P.filter(x => x.d >= td);
+    const P = harmPlan(H, H.weeks || 12), allPast = P.filter(x => x.d < td), past = allPast.slice(-8).reverse(), fut = P.filter(x => x.d >= td);
     const sel = x => '<select data-ch="harm-real" data-a="' + x.d + '"><option value="">✓ wg rozkładu (' + esc(gName(x.plan)) + ')</option>' +
       H.order.filter(id => id !== x.plan).map(id => '<option value="' + id + '"' + (x.real === id ? ' selected' : '') + '>przygotowała: ' + esc(gName(id)) + '</option>').join('') +
       '<option value="r"' + (x.real === 'r' ? ' selected' : '') + '>grupa robocza</option><option value="m"' + (x.real === 'm' ? ' selected' : '') + '>ekipa złożona ręcznie</option><option value="x">nie było</option></select>';
     const row = (x, isPast) => x.skip ? '<div class="row hrow skip"><b class="hd">' + SH[fromIso(x.d).getDay()] + ' ' + dm(x.d) + '</b><span class="grow muted">' + (x.d >= iso(new Date()) ? 'pominięty termin' : 'nie było') + ' <button class="btn text sm" data-act="harm-unx" data-a="' + x.d + '">cofnij</button></span></div>'
-      : '<div class="hrow' + (me && x.who === me.id ? ' mine' : '') + '"><div class="row"><b class="hd">' + SH[fromIso(x.d).getDay()] + ' ' + dm(x.d) + '</b>' + (H.typ === 'mix' ? KTAG[x.k] : '') + (x.cal ? '<span class="ktag cal" title="Dodane w kalendarzu – poza stałym rytmem">📅</span>' : '') + '<span class="grow">' + esc(gName(x.who)) + (me && x.who === me.id ? ' <span class="muted">(moja)</span>' : '') + '</span>' + (isPast || x.d === td ? sel(x) : '<button class="btn text sm" data-act="harm-skip" data-a="' + x.d + '" title="Tego dnia nie ma (np. inna celebracja) – kolejka przesuwa się dalej">⊘ pomiń</button>') + '</div>' +
+      : '<div class="hrow' + (me && x.who === me.id ? ' mine' : '') + '"><div class="row"><b class="hd">' + SH[fromIso(x.d).getDay()] + ' ' + dm(x.d) + '</b>' + (H.typ === 'mix' ? KTAG[x.k] : '') + (x.cal ? '<span class="ktag cal" title="Dodane w kalendarzu – poza stałym rytmem">📅</span>' : '') + '<span class="grow">' + esc(gName(x.who)) + (me && x.who === me.id ? ' <span class="muted">(moja)</span>' : '') + '</span>' + (isPast || x.d === td ? sel(x) : calBtn(x, H) + '<button class="btn text sm" data-act="harm-skip" data-a="' + x.d + '" title="Tego dnia nie ma (np. inna celebracja) – kolejka przesuwa się dalej">⊘ pomiń</button>') + '</div>' +
         ((x.who === 'r' || x.who === 'm') ? '<div class="muted" data-act="harm-team" data-a="' + x.d + '">Kto: ' + (H.team[x.d] && H.team[x.d].length ? esc(H.team[x.d].join(', ')) : 'dotknij, aby zaznaczyć osoby') + ' ›</div>' : '') + '</div>';
     let h = '<div class="card"><h2>' + esc(H.nazwa) + '</h2><div class="muted">' + hDays(H) + (H.co > 1 ? ', co ' + H.co + ' tygodnie' : ', co tydzień') + ' · od ' + plDate(H.start) + '. Gdy przygotuje inna grupa niż w rozkładzie, zaznacz to – zamienią się miejscami. „⊘ pomiń” – termin odpada (np. inna celebracja), kolejne grupy przesuwają się dalej.</div>' +
-      // minione terminy zwinięte w archiwum (najnowsze na górze)
-      (past.length ? '<details class="harc"><summary class="sec" style="cursor:pointer">🗄 Archiwum (' + past.length + ') ›</summary>' + past.slice().reverse().map(x => row(x, true)).join('') + '</details>' : '') +
+      (past.length ? '<div class="sec arch" data-act="harm-arch">🗄 Archiwum (' + allPast.length + ') ' + (UI.hArch ? '▾' : '›') + '</div>' + (UI.hArch ? past.map(x => row(x, true)).join('') : '') : '') +
       '<div class="sec">Najbliższe</div>' + fut.map(x => row(x, false)).join('') +
       '<div class="chips mt">' + [8, 12, 26].map(n => '<button class="chip sm' + ((H.weeks || 12) === n ? ' on' : '') + '" data-act="harm-weeks" data-a="' + n + '">' + n + ' terminów</button>').join('') + '</div>' +
       '<button class="btn full mt" data-act="harm-sms">✉ Wyślij harmonogram SMS-em</button></div>';
@@ -1407,6 +1413,15 @@
     if (a === 'harm-new' && !(el && el.dataset.force)) { const ex = harms().find(h => h.typ === v); if (ex) { confirmBox('Masz już „' + ex.nazwa + '”', 'Otworzyć istniejący? „Nowy” doda drugi taki sam harmonogram.', 'Otwórz istniejący', () => { UI.harmId = ex.id; go('harm1'); }); setTimeout(() => { const f = document.querySelector('#modal .sh-f'); if (f) f.insertAdjacentHTML('afterbegin', '<button class="btn text" data-act="harm-new" data-a="' + v + '" data-force="1">Nowy</button>'); }, 0); return true; } }
     if (a === 'harm-new') { closeModal(); const H = newHarm(v); H.ts = Date.now(); harms().push(H); save(); UI.harmId = H.id; go('harm1'); return true; }
     if (a === 'harm-stat') { UI.hStat = v; render(); return true; }
+    if (a === 'harm-arch') { UI.hArch = !UI.hArch; render(); return true; }
+    if (a === 'harm-cal') {
+      const p = v.split('|'), ev = calEv(p[0], p[1]);
+      if (ev) { eventDialog(ev); return true; }
+      const last = alive().filter(e => e.typ === p[1] && !isCyclic(e)).sort((a, b) => a.data < b.data ? 1 : -1)[0];
+      eventDialog(null, p[0], p[1]);
+      if (modalState && modalState.kind === 'kal' && last) { const e = modalState.e; e.godz = last.godz || ''; e.gdzie = last.gdzie || ''; e.adres = last.adres || ''; eventDialog(e); modalState.isNew = true; }
+      return true;
+    }
     if (a === 'harm-smsto') {   // jak w rozpisce: Wszyscy / Wszyscy+ / Nikt / katechiści / grupa
       const m = modalState; if (!m || m.kind !== 'hsms') return true;
       const g = v.indexOf('g:') === 0 ? (S.grupy || []).find(x => x.id === v.slice(2)) : null;

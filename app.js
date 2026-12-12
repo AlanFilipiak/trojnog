@@ -21,7 +21,7 @@ const CAT_SHORT = ['H', 'P', 'A', 'E'];
 const CAT_LABEL = ['Historyczne', 'Prorockie', 'Apostoł', 'Ewangelia'];
 const WISDOM = ['Hi', 'Prz', 'Koh', 'Mdr', 'Syr'];
 const NAV_OF = { start: 'start', temat: 'przyg', czytania: 'przyg', slowo: 'przyg', eucharystia: 'przyg', wiecej: 'wiecej', przyg: 'przyg', moje: 'przyg',
-  skrutacja: 'start', biblia: 'start', kkk: 'start', oglosz: 'start', slepiec: 'start', abc: 'start', harm: 'przyg', harm1: 'harm', hz: 'przyg', hz1: 'hz', wspolnota: 'wspolnota', spiewnik: 'start', biblioteka: 'start', kantorzy: 'start', kreator: 'start', slownik: 'start', archiwum: 'przyg', kalendarz: 'kalendarz', zdjecia: 'start', rozpiska: 'przyg', katechezy: 'start' };
+  skrutacja: 'start', biblia: 'start', kkk: 'start', oglosz: 'start', slepiec: 'start', abc: 'start', harm: 'przyg', harm1: 'harm', hz: 'przyg', hz1: 'hz', wspolnota: 'wspolnota', spiewnik: 'start', biblioteka: 'start', kantorzy: 'start', kreator: 'start', smshist: 'start', slownik: 'start', archiwum: 'przyg', kalendarz: 'kalendarz', zdjecia: 'start', rozpiska: 'przyg', katechezy: 'start' };
 const LIT_TABS = [['temat', 'Temat'], ['czytania', 'Czytania'], ['slowo', 'Liturgia Słowa']];
 function subnavToggle(show) {
   const sn = document.getElementById('subnav');
@@ -31,7 +31,7 @@ function subnavToggle(show) {
   sn.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.a === UI.view));
 }
 const TITLES = { abc: 'Neo ABC', slepiec: 'Modlitwa ślepca', hz: 'Historia zbawienia', hz1: 'Duży temat', harm: 'Harmonogramy', harm1: 'Harmonogram', oglosz: 'Ogłoszenia', przyg: 'Przygotowania', moje: 'Moje przygotowania', notatnik: 'Notatnik', wydatki: 'Kasetka', oapp: 'O aplikacji', start: 'Pokój Wam', temat: 'Temat', czytania: 'Czytania', slowo: 'Liturgia Słowa', eucharystia: 'Eucharystia',
-  wiecej: 'Ustawienia', skrutacja: 'Moja skrutacja', biblia: 'Biblia', kkk: 'Katechizm', wspolnota: 'Wspólnota', spiewnik: 'Śpiewnik', biblioteka: 'Biblioteka', kantorzy: 'Kantorzy', kreator: 'Arkusz wspólnoty', slownik: 'Słownik Teologii Biblijnej', archiwum: 'Archiwum', kalendarz: 'Kalendarz', zdjecia: 'Zdjęcia', rozpiska: 'Rozpiska', katechezy: 'Katechezy' };
+  wiecej: 'Ustawienia', skrutacja: 'Moja skrutacja', biblia: 'Biblia', kkk: 'Katechizm', wspolnota: 'Wspólnota', spiewnik: 'Śpiewnik', biblioteka: 'Biblioteka', kantorzy: 'Kantorzy', kreator: 'Arkusz wspólnoty', smshist: 'Historia SMS', slownik: 'Słownik Teologii Biblijnej', archiwum: 'Archiwum', kalendarz: 'Kalendarz', zdjecia: 'Zdjęcia', rozpiska: 'Rozpiska', katechezy: 'Katechezy' };
 const LINKS = [
   ['Droga Neokatechumenalna – Polska', 'https://neocatechumenaleiter.org/pl/'],
   ['Droga Neokatechumenalna – na świecie', 'https://neocatechumenaleiter.org/'],
@@ -87,7 +87,7 @@ function normalizeState(s) {
   if (!st.role || typeof st.role !== 'object') st.role = {};
   if (!st.kolory || typeof st.kolory !== 'object') st.kolory = {};
   if (!Array.isArray(st.grupy)) st.grupy = [];
-  st.drive = Object.assign({ apk: '', org: '', pl: '' }, st.drive || {});
+  st.drive = Object.assign({ apk: '', org: '', pl: '', lib: '' }, st.drive || {});
   if (!st.audio || typeof st.audio !== 'object') st.audio = { org: [], pl: [] };
   if (!Array.isArray(st.wspolnoty) || !st.wspolnoty.length) {
     const id = uuid();
@@ -412,12 +412,12 @@ function tutEnd() { if (tutStep) { S.tut = S.tut || {}; S.tut[tutStep.v] = 1; sa
 function welcomeDialog(i) {
   i = i || 0;
   const P = [['Pokój Tobie!', 'Trójnóg pomaga przygotować Liturgię Słowa, Eucharystię i rozpiski (konwiwencja, Pascha, liturgia pokutna) – razem ze wspólnotą.'],
-    ['Twoja wspólnota', 'Odpowiedzialny daje kod połączenia (QR) – zeskanujesz go w Ustawienia → Bezpieczeństwo i synchronizacja → Wspólne przygotowanie. Wtedy widzisz listę osób, kalendarz i swoje zadania.'],
+    ['Twoja wspólnota', 'Odpowiedzialny daje Ci kod startowy (QR). Na pierwszym ekranie dotknij „📷 Mam kod startowy” – aplikacja sama ustawi Twoje imię, wspólnotę, kalendarz, harmonogramy i bibliotekę'],
     ['Twoje dane', 'Wszystko jest na Twoim telefonie; „Moje konto” przenosi dane między Twoimi urządzeniami, a kopia zapisuje się codziennie. Za chwilę pokażę najważniejsze miejsca.']];
   const p = P[i];
   modalState = { kind: 'welcome' };
   openModal(p[0], '<div class="welc"><div class="welcdots">' + P.map((x, k) => '<i' + (k === i ? ' class="on"' : '') + '></i>').join('') + '</div><p>' + esc(p[1]) + '</p></div>',
-    (i < P.length - 1 ? '<button class="btn text" data-act="welc-end">Pomiń</button><button class="btn" data-act="welc" data-a="' + (i + 1) + '">Dalej ›</button>' : '<button class="btn" data-act="welc-end">Zaczynamy</button>'));
+    (i === 0 ? '<button class="btn ghost" data-act="welc-scan">📷 Mam kod startowy</button>' : '') + (i < P.length - 1 ? '<button class="btn text" data-act="welc-end">Pomiń</button><button class="btn" data-act="welc" data-a="' + (i + 1) + '">Dalej ›</button>' : '<button class="btn" data-act="welc-end">Zaczynamy</button>'));
 }
 
 /* ---------- osoby nieaktywne i krótkie imiona („Kasia Sz.”) ---------- */
@@ -455,7 +455,7 @@ function shortName(n) {
   const l = w[w.length - 1], m = l.match(DWU), ini = m ? m[1].charAt(0).toUpperCase() + m[1].charAt(1).toLowerCase() : l.charAt(0).toUpperCase();
   return w[0] + ' ' + ini + '.';
 }
-function firstName(n) { return String(n || '').trim().split(/\s+/)[0] || ''; }
+/* nieużywane (zastąpione niżej przez firstName) */ function firstWordOld(n) { return String(n || '').trim().split(/\s+/)[0] || ''; }
 function nameMode() { return S.imiona || (A && A.desktop ? 'full' : 'short'); }
 let NMAP = null, NKEY = '';
 /** Mapa pełne imię → krótkie (gdy dwa skróty się pokrywają, zostaje pełne). */
@@ -527,7 +527,7 @@ function stanHtml(live) {
   rows.push('<div class="sec">Połączenia</div>');
   row(!wsReady() ? false : live === undefined ? null : live.ok, 'Arkusz (adres i token)', !wsReady() ? 'Nie połączono' : live === undefined ? 'Sprawdzam połączenie…' : live.ok ? 'Działa – odpowiedź w ' + live.ms + ' ms' : 'Błąd: ' + esc(live.err), 'bez');
   const rola = (S.wspolne || {}).rola || 'off';
-  row(rola === 'off' ? null : true, 'Wspólne przygotowanie', rola === 'off' ? 'Wyłączone' : rola === 'prowadze' ? 'Prowadzę · ostatnio wysłano: ' + kiedy(st.pub) : 'Pobieram · ostatnio pobrano: ' + kiedy(st.pull), 'bez');
+  row(rola === 'off' ? null : true, 'Przygotowanie na żywo', rola === 'off' ? 'Wyłączone' : rola === 'prowadze' ? 'Prowadzę · ostatnio wysłano: ' + kiedy(st.pub) : 'Pobieram · ostatnio pobrano: ' + kiedy(st.pull), 'bez');
   (S.wspolnoty || []).forEach(w => {
     const sh = wsReady() && typeof wspShared === 'function' && wspShared(w);
     row(sh ? (st['wsp:' + w.id] && Date.now() - st['wsp:' + w.id] < 86400000 ? true : null) : null, 'Wspólnota „' + esc(w.nazwa) + '”', sh ? (wspSends(w) ? 'Wysyła i pobiera' : 'Pobiera') + ' · ostatnio sprawdzona: ' + kiedy(st['wsp:' + w.id]) + ' · wersja listy: ' + kiedy((w.sync || {}).ts) : 'Lista tylko na tym urządzeniu (bez synchronizacji)', 'wsp');
@@ -571,7 +571,7 @@ function render() {
   subnavToggle(false);
   const litBar = ['temat', 'czytania', 'slowo'].indexOf(v) >= 0 ? '<div class="littabs">' + LIT_TABS.map(t => '<button class="' + (t[0] === v ? 'on' : '') + '" data-act="tab" data-a="' + t[0] + '">' + t[1] + '</button>').join('') + '</div>' : '';
   main.innerHTML = litBar + ({ start: viewStart, temat: viewTemat, czytania: viewCzytania, slowo: viewCelebracja, eucharystia: viewEucharystia,
-    wiecej: viewWiecej, skrutacja: viewSkrutacja, slepiec: viewSlepiec, abc: () => window.ABC ? ABC.view() : '', hz: () => window.HZ ? HZ.view() : '', hz1: () => window.HZ ? HZ.viewTemat() : '', harm: () => window.KAL ? KAL.harmList() : '', harm1: () => window.KAL ? KAL.harmView() : '', oglosz: viewOglosz, biblia: () => window.BIB ? BIB.view() : '', kkk: () => window.BIB ? BIB.viewKKK() : '', wspolnota: viewWspolnota, spiewnik: viewSpiewnik, biblioteka: () => window.LIB ? LIB.view() : '', kantorzy: () => window.CEL ? CEL.view() : '', kreator: () => window.KREATOR ? KREATOR.view() : '', slownik: viewSlownik, archiwum: viewArchiwum, kalendarz: () => window.KAL ? KAL.view() : '', zdjecia: () => window.ZDJ ? ZDJ.view() : '', rozpiska: () => window.RZ ? RZ.view() : '', katechezy: () => window.KAT ? KAT.view() : '', wydatki: () => window.KASA ? KASA.view() : '', oapp: viewOApp, notatnik: viewNotatnik, przyg: viewPrzyg, moje: viewMoje }[v] || viewStart)();
+    wiecej: viewWiecej, skrutacja: viewSkrutacja, slepiec: viewSlepiec, abc: () => window.ABC ? ABC.view() : '', hz: () => window.HZ ? HZ.view() : '', hz1: () => window.HZ ? HZ.viewTemat() : '', harm: () => window.KAL ? KAL.harmList() : '', harm1: () => window.KAL ? KAL.harmView() : '', oglosz: viewOglosz, biblia: () => window.BIB ? BIB.view() : '', kkk: () => window.BIB ? BIB.viewKKK() : '', wspolnota: viewWspolnota, spiewnik: viewSpiewnik, biblioteka: () => window.LIB ? LIB.view() : '', kantorzy: () => window.CEL ? CEL.view() : '', kreator: () => window.KREATOR ? KREATOR.view() : '', smshist: () => window.SMSH ? SMSH.view() : '', slownik: viewSlownik, archiwum: viewArchiwum, kalendarz: () => window.KAL ? KAL.view() : '', zdjecia: () => window.ZDJ ? ZDJ.view() : '', rozpiska: () => window.RZ ? RZ.view() : '', katechezy: () => window.KAT ? KAT.view() : '', wydatki: () => window.KASA ? KASA.view() : '', oapp: viewOApp, notatnik: viewNotatnik, przyg: viewPrzyg, moje: viewMoje }[v] || viewStart)();
   deskCols(main, v);
   mainBtn();
   setTimeout(() => {   // pierwsze uruchomienie: powitanie, potem chmurki na głównych ekranach (raz na ekran)
@@ -660,8 +660,45 @@ function isOktawa(now) {
 /** Pozdrowienie: „Pokój” albo w oktawie „Chrystus zmartwychwstał”. */
 function pokoj() { return isOktawa() ? 'Chrystus zmartwychwstał' : 'Pokój'; }
 /** Dzień liturgiczny „teraz”: w sobotę od 16:00 (Msza wigilijna) już niedziela. */
-function litNow() { const d = new Date(); return d.getDay() === 6 && d.getHours() >= 16 ? new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1, 12) : d; }
-function litVigil() { const d = new Date(); return d.getDay() === 6 && d.getHours() >= 16; }
+/** Tryb neokatechumenalny (domyślnie włączony): od 16:00 dnia poprzedniego liturgia niedzieli / uroczystości (wigilia). */
+function litEve(d) {
+  d = d || new Date();
+  if (S.neo === false || d.getHours() < 16) return null;
+  const t = addDays(day0(d), 1), md = isoD(t).slice(5);
+  return t.getDay() === 0 ? 'niedzielna' : SOLEMN_PL.indexOf(md) >= 0 ? 'uroczystości' : null;
+}
+function litNow() { const d = new Date(); return litEve(d) ? new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1, 12) : d; }
+function litVigil() { return litEve(); }
+/* ===== POST (KEP: piątki bez mięsa; Popielec i Wielki Piątek – post ścisły) ===== */
+const SOLEMN_PL = ['01-01', '01-06', '03-19', '03-25', '05-03', '06-24', '06-29', '08-15', '08-26', '11-01', '12-08', '12-25'];
+/** {lv: 2 ścisły, 1 bez mięsa, 0 brak, ic, t: krótko, n: wyjaśnienie, dy: dyspensa możliwa} */
+function fastInfo(d) {
+  d = day0(d); const y = d.getFullYear(), ea = easter(y), md = isoD(d).slice(5), dt = d.getTime();
+  const ash = addDays(ea, -46), gf = addDays(ea, -2), hs = addDays(ea, -1);
+  if (dt === ash.getTime()) return { lv: 2, ic: '🍞', t: 'Środa Popielcowa – post ścisły', n: 'Post ścisły (18–60 lat: jeden posiłek do syta, dwa skromne) i wstrzemięźliwość od mięsa (od 14 lat).' };
+  if (dt === gf.getTime()) return { lv: 2, ic: '🍞', t: 'Wielki Piątek – post ścisły', n: 'Post ścisły (18–60 lat) i wstrzemięźliwość od mięsa (od 14 lat).' };
+  if (dt === hs.getTime()) return { lv: 0, ic: '🍞', t: 'Wielka Sobota – post paschalny zalecany', n: 'Kościół zachęca, by post Wielkiego Piątku przedłużyć do Wigilii Paschalnej.' };
+  if (md === '12-24') return { lv: 0, ic: '🐟', t: 'Wigilia – zwyczaj bezmięsny', n: 'Wstrzemięźliwość w Wigilię nie jest obowiązkiem, ale biskupi zachęcają do zachowania tradycji.' };
+  if (d.getDay() !== 5) return null;
+  if (dt > ea.getTime() && dt <= addDays(ea, 7).getTime()) return { lv: 0, ic: '🍗', t: 'Piątek w Oktawie Wielkanocy – bez postu', n: 'Dni Oktawy mają rangę uroczystości – wstrzemięźliwość nie obowiązuje.' };
+  if (dt === addDays(ea, 68).getTime()) return { lv: 0, ic: '🍗', t: 'Uroczystość Serca Pana Jezusa – bez postu', n: 'W piątek będący uroczystością wstrzemięźliwość nie obowiązuje.' };
+  if (SOLEMN_PL.indexOf(md) >= 0) return { lv: 0, ic: '🍗', t: 'Uroczystość – bez postu', n: 'W piątek będący uroczystością wstrzemięźliwość nie obowiązuje.' };
+  if ((S.dyspensy || []).indexOf(isoD(d)) >= 0) return { lv: 0, ic: '🍗', t: 'Piątek – dyspensa', n: 'Zaznaczona dyspensa biskupa (od wstrzemięźliwości).', dy: 1 };
+  const oct = md >= '12-26' && md <= '12-31';
+  return { lv: 1, ic: '🐟', t: 'Piątek – bez mięsa', n: 'Wstrzemięźliwość od mięsa (od 14 lat).' + (oct ? ' Piątek w Oktawie Bożego Narodzenia – biskupi często udzielają dyspensy, sprawdź komunikat diecezji.' : '') + ' Przy dyspensie lub odpuście parafialnym zaznacz niżej.', dy: 1 };
+}
+function fastBadge() {
+  const t = day0(), f = fastInfo(t), tm = !f && fastInfo(addDays(t, 1));
+  const x = f || (tm && tm.lv ? tm : null); if (!x) return '';
+  return '<span class="fastic' + (x.lv ? '' : ' off') + (f ? '' : ' jutro') + '" data-act="post-info" title="' + esc(x.t) + '">' + x.ic + (f ? '' : '<i>jutro</i>') + '</span>';
+}
+function fastDetail() {
+  if (!UI.postOpen) return '';
+  const t = day0(), f = fastInfo(t), d = f ? t : addDays(t, 1), x = f || fastInfo(d); if (!x) return '';
+  const on = (S.dyspensy || []).indexOf(isoD(d)) >= 0;
+  return '<div class="fastd"><b>' + (f ? '' : 'Jutro: ') + esc(x.t) + '</b><div class="muted">' + esc(x.n) + '</div>' +
+    (x.dy ? '<button class="btn sm" data-act="post-dysp" data-a="' + isoD(d) + '">' + (on ? '✕ Usuń dyspensę' : '🍗 Dyspensa na ' + plDate(isoD(d))) + '</button>' : '') + '</div>';
+}
 function applySeason() {
   const L = liturgy(litNow()), ok = isOktawa();
   document.documentElement.style.setProperty('--season', ok ? '#D4A72C' : L.col);
@@ -671,6 +708,17 @@ function applySeason() {
 
 /* ===== CO NOWEGO (tylko większe zmiany) ===== */
 const CHANGES = [
+  ['18.3', ['Wspólnota: przy osobie „📲 Daj aplikację” – kod startowy od razu dla niej; 📱 przy osobach, które już mają aplikację', 'Superadmin (konto Alana i każda aplikacja w wersji SMS): zawsze może wysyłać listę i harmonogramy, a przy konflikcie jego wersja wygrywa; współodpowiedzialny wysyła domyślnie jak odpowiedzialny', 'Wszystkie foldery z Dysku (biblioteka wspólnoty, nagrania pieśni) w jednym miejscu: Biblioteka → 📁 Dysk', 'Jaśniejsze nazwy: „Arkusz wspólnoty – połączenie”, „Arkusz wspólnoty – kreator”, „Przygotowanie na żywo (wspólne)”; Wspólnota → „Uprawnienia” – kto co może', 'Naprawione: „Wklej listę osób” (we Wspólnocie) znów działa']],
+  ['18.2', ['Ustawienia → Ogólne: „Tryb neokatechumenalny – wigilia” (domyślnie włączony) – od 16:00 w sobotę i dzień przed uroczystością aplikacja żyje już następnym dniem: okres, kolor szat, czytania, kolejna świeca w wieńcu adwentowym; wyłączony – zwykły kalendarz']],
+  ['18.1', ['Android: okienko wyboru godziny i daty czytelne (ciemne tło, jasne cyfry) – także na telefonach z wymuszonym ciemnym trybem']],
+  ['18.0', ['Kod startowy: wybierasz osobę z listy – u niej od razu ustawia się „Kim jestem”, a osoba oznacza się jako zajęta (🔒 przy „Kim jesteś?” u innych; można zwolnić)', 'Ciemny motyw: zaznaczone pola są złote z ciemnym ptaszkiem (wcześniej prawie niewidoczne)']],
+  ['17.9', ['Pakiet startowy i cudza kopia: osoba dostaje listę wspólnoty i harmonogramy tylko do pobierania (bez prawa wysyłania i nadpisywania), zostaje przy swoim imieniu i koncie i od razu pobiera najnowszą wersję z arkusza', 'Po aktualizacji każdy, kto nie wysyła listy, raz pobiera świeżą listę wspólnoty i harmonogramy']],
+  ['17.8', ['🚀 Kod startowy dla nowej osoby (Wspólnota albo Ustawienia → O aplikacji): jeden kod QR – folder aktualizacji, biblioteka, nagrania pieśni i wspólnota; przy pierwszym uruchomieniu „📷 Mam kod startowy”', 'Biblioteka wspólnoty (folder na Dysku): książki PDF pobierają się same i trafiają na swoje miejsca (Mszalik, Lekcjonarz, Śpiewnik…), pakiet startowy otwiera „Uzupełnij z kopii”; raz dziennie sprawdza nowości', 'Aktualizacje: wersja dla braci nie podsuwa pliku „-SMS” i odwrotnie']],
+  ['17.7', ['Post: przy szatach na Starcie ikonka – 🐟 piątek bez mięsa, 🍞 post ścisły (Popielec, Wielki Piątek), 🍗 bez postu (uroczystość, Oktawa Wielkanocy, Serce Jezusa); dzień wcześniej „jutro”; dotknij – wyjaśnienie i przycisk „Dyspensa” na dany piątek']],
+  ['17.6', ['Harmonogram: minione terminy zwinięte pod „🗄 Archiwum (N)” – po dotknięciu 8 ostatnich od najnowszego, nadal można zaznaczyć, kto przygotował']],
+  ['17.5', ['Dwie wersje APK: zwykła dla braci (bez dostępu do odebranych SMS – bez ostrzeżeń przy instalacji) i „SMS” dla odpowiedzialnych z Historią SMS']],
+  ['17.4', ['📨 Historia SMS (Android): wysłane SMS-y – wysyłka do wielu osób to jeden wpis; po wejściu lista odbiorców: 🟢 odpisał(a) po tym SMS-ie, 🔴 brak odpowiedzi; sprawdzane tylko po wejściu i tylko u „czerwonych”']],
+  ['17.3', ['Harmonogram: przy każdym terminie ＋📅 – dodaje Eucharystię / Liturgię Słowa do kalendarza (godzina i miejsce z ostatniej takiej celebracji, do poprawienia); 📅✓ – jest już w kalendarzu, otwiera wydarzenie']],
   ['17.2', ['Harmonogramy synchronizują się z całą wspólnotą (razem z listą braci) – zmiany od odpowiedzialnych trafiają do wszystkich; nowsza zmiana wygrywa, usunięty harmonogram nie wraca']],
   ['17.1', ['Harmonogram: Eucharystia / Liturgia Słowa dodana w kalendarzu poza stałym rytmem (np. w poniedziałek) wchodzi do kolejki – kolejne grupy przesuwają się (znaczek 📅; „⊘ pomiń”, gdy nie liczy się do kolejki)', 'Od soboty 16:00 aplikacja pokazuje już liturgię niedzielną (okres, kolor szat, rok A/B/C), także w Lekcjonarzu „Dziś” i przy sobotniej Eucharystii']],
   ['17.0', ['Podgląd pieśni: wybór wykonania (♪ Org/PL ×2…) działa – lista pojawia się w pasku nagrań nad stroną']],
@@ -835,6 +883,7 @@ const ICONS = {
   harm: '<rect class="f" x="7" y="10" width="34" height="30" rx="4"/><path d="M7 18h34M15 6v8M33 6v8"/><path d="M14 25h6M14 32h6M26 25h8M26 32h8" class="fl"/>',
   oglosz: '<path class="f" d="M8 20l22-9v26L8 28z"/><path d="M30 11l8-3v32l-8-3M8 20v8M13 30l3 9h5l-2-8"/>',
   biblia: '<path class="f" d="M24 12c-5-3-11-4-17-3v26c6-1 12 0 17 3 5-3 11-4 17-3V9c-6-1-12 0-17 3z"/><path d="M24 12v26"/><path d="M11 16c3 0 6 1 9 2M11 21c3 0 6 1 9 2M28 18c3-1 6-2 9-2M28 23c3-1 6-2 9-2"/>',
+  smshist: '<path class="f" d="M8 10h32v22H20l-8 7v-7H8z"/><path d="M15 18h18M15 24h12"/><circle cx="36" cy="34" r="6" class="f"/><path d="M33 34l2 2 4-4"/>',
   kreator: '<rect class="f" x="8" y="8" width="32" height="32" rx="3"/><path d="M8 18h32M8 28h32M19 8v32"/><path d="M30 33l4 4 7-9"/>',
   kantorzy: '<path class="f" d="M18 34V12l20-5v22"/><circle class="f" cx="13" cy="34" r="5"/><circle class="f" cx="33" cy="29" r="5"/><path d="M18 18l20-5"/>',
   biblioteka: '<path class="f" d="M8 8h8v32H8zM18 8h8v32h-8z"/><path class="f" d="M29 10l7-2 7 30-7 2z"/><path d="M10 14h4M20 14h4M10 34h4M20 34h4"/>',
@@ -933,7 +982,8 @@ const TILES = [
   ['kkk', 'Katechizm', 'KKK – szukaj po numerze i słowie'],
   ['slownik', 'Słownik', 'Teologii Biblijnej'],
   ['spiewnik', 'Śpiewnik', 'pieśni, tonacje, wyszukiwarka'],
-  ['kreator', 'Arkusz wspólnoty', 'zbuduj synchronizację dla swojej wspólnoty – krok po kroku'],
+  ['smshist', 'Historia SMS', 'wysłane SMS-y – kto odpisał, kto nie'],
+  ['kreator', 'Arkusz wspólnoty – kreator', 'zbuduj synchronizację dla swojej wspólnoty – krok po kroku'],
   ['kantorzy', 'Kantorzy', 'tonacje pieśni, wydruk dla kantorów'],
   ['biblioteka', 'Biblioteka', 'lekcjonarz, śpiewnik, słownik, mszalik, nuty, Tematy, Twoje książki'],
   ['kalendarz', 'Kalendarz', 'celebracje, przygotowania, święta'],
@@ -966,7 +1016,7 @@ function linksDialog() {
 }
 /** Kafelki w kolejności ustawionej przez użytkownika (nowe dopisują się na końcu). */
 function tilesOrdered() {
-  const okT = t => t[0] !== 'wydatki' || (!isPriestMe() && (window.KASA ? KASA.any() : !!S.kasaOk));   // przed wczytaniem kasa.js – ostatnio zapamiętane uprawnienie
+  const okT = t => (t[0] !== 'smshist' || !!(A && A.smsReplies)) && (t[0] !== 'wydatki' || (!isPriestMe() && (window.KASA ? KASA.any() : !!S.kasaOk)));   // Historia SMS tylko w wersji z dostępem do SMS; przed wczytaniem kasa.js – ostatnio zapamiętane uprawnienie
   const ALL = TILES.concat(window.LIB ? LIB.tiles() : []);   // + książki z Biblioteki dodane do ekranu głównego
   const ord = (S.tileOrder || []).filter(id => ALL.some(t => t[0] === id));
   const nowe = ALL.filter(t => ord.indexOf(t[0]) < 0), first = nowe.filter(t => t[0] === 'przyg' || t[0] === 'moje');
@@ -1076,7 +1126,7 @@ function viewStart() {
   if (!S.owner) {
     return '<div class="hello">' + (isOktawa() ? 'Chrystus zmartwychwstał!' : 'Pokój Tobie!') + '</div>' +
       '<div class="card"><h2>Kim jesteś?</h2><div class="muted">Wybierz siebie z listy wspólnoty albo wpisz imię. Twoje czytania i funkcje będą wyróżnione.</div>' +
-      '<div class="chips mt">' + S.bracia.map(b => '<button class="chip" data-act="set-owner" data-a="' + esc(b) + '">' + esc(b) + '</button>').join('') +
+      '<div class="chips mt">' + S.bracia.map(b => { const z = zajOf(b); return '<button class="chip' + (z ? ' zaj' : '') + '" data-act="' + (z ? 'set-owner-zaj' : 'set-owner') + '" data-a="' + esc(b) + '">' + (z ? '🔒 ' : '') + esc(b) + (z ? ' <small>zajęte</small>' : '') + '</button>'; }).join('') +
       kapl().map(k => '<button class="chip" data-act="set-owner" data-a="' + esc(k.n) + '">✝ ' + esc(k.n) + '</button>').join('') + '</div>' +
       '<div class="row mt"><input type="text" id="ownerNew" placeholder="Moje imię" class="grow"><button class="btn" data-act="owner-add">OK</button></div></div>';
   }
@@ -1087,8 +1137,8 @@ function viewStart() {
   const cwS = curW(), etS = etapOf(cwS);
   const B = {
     etap: () => (etS || (cwS && cwS.region) ? '<div class="etap center"><span class="muted">' + esc(cwS.nazwa) + (cwS.region ? ' · ' + esc(cwS.region) : '') + (etS ? ' · etap:' : '') + '</span>' + (etS ? ' <b>' + esc(etS) + '</b>' : '') + '</div>' : ''),
-    szaty: () => '<div class="season"><span class="sw"></span><div><b>' + esc(L.name) + '</b> · szaty ' + esc(L.color) +
-      '<div class="muted">Rok ' + L.cycle + ' (niedziele) · rok ' + L.weekday + ' (dni powszednie)' + (litVigil() ? ' · liturgia niedzielna od soboty wieczorem' : '') + '</div></div></div>',
+    szaty: () => '<div class="season"><span class="sw"></span>' + fastBadge() + '<div><b>' + esc(L.name) + '</b> · szaty ' + esc(L.color) +
+      '<div class="muted">Rok ' + L.cycle + ' (niedziele) · rok ' + L.weekday + ' (dni powszednie)' + (litVigil() ? ' · liturgia ' + litVigil() + ' od wieczora (wigilia)' : '') + '</div></div></div>' + fastDetail(),
     pascha: () => window.KAL ? KAL.paschaCard() : '',
     post: lentCard, adw: adventCard,
     pok: () => window.POK ? POK.card() : '',
@@ -1343,7 +1393,7 @@ function lentCard() {
   return '<div class="pascha lent" data-act="kal-goto" data-a="' + isoD(t < ash ? ash : t) + '"><span class="pz">✠</span><div class="grow">' + lbl + '<div class="muted">' + sub + '</div></div></div>';
 }
 /** Tydzień Adwentu (1–4) dziś albo 0. */
-function adventWeek() { const t = day0(), y = t.getFullYear(), adv = adventStart(y); return t >= adv && t < new Date(y, 11, 25) ? Math.min(4, Math.floor(dDiff(t, adv) / 7) + 1) : 0; }
+function adventWeek() { const t = day0(litNow()), y = t.getFullYear(), adv = adventStart(y); return t >= adv && t < new Date(y, 11, 25) ? Math.min(4, Math.floor(dDiff(t, adv) / 7) + 1) : 0; }
 /** Wieniec adwentowy: zapalone świece wg tygodnia, wcześniej zapalone – krótsze (wypalone). III – różowa (Gaudete). */
 function adventWreath(w) {
   if (!w) return '';
@@ -1359,7 +1409,7 @@ function adventWreath(w) {
     '<path d="M4 74 Q68 60 132 74 Q68 88 4 74z" fill="#2E6B3A"/><circle cx="20" cy="74" r="3" fill="#B22"/><circle cx="68" cy="69" r="3" fill="#B22"/><circle cx="114" cy="74" r="3" fill="#B22"/></svg>';
 }
 function adventCard() {
-  const t = day0(), y = t.getFullYear(), ep = new Date(y, 0, 6);
+  const t = day0(litNow()), y = t.getFullYear(), ep = new Date(y, 0, 6);
   if (t <= ep || t >= new Date(y, 11, 25)) {
     const xm = t.getMonth() === 11 ? new Date(y, 11, 25) : new Date(y - 1, 11, 25);
     return '<div class="pascha adw"><span class="pz">★</span><div class="grow">' + (dDiff(t, xm) === 0 ? 'Dziś Boże Narodzenie!' : 'Okres Bożego Narodzenia') + '<div class="muted">Słowo stało się ciałem (J 1,14)</div></div></div>';
@@ -1572,6 +1622,7 @@ function viewWiecej() {
   const og = '<div class="grpin"><div class="row"><span class="grow">' +
     (S.owner ? 'Jestem: <b>' + esc(S.owner) + '</b>' : 'Nie ustawiono') + '</span>' +
     '<button class="btn ghost" data-act="owner-change">Zmień</button></div>' +
+    '<label class="row mt"><span class="grow">Tryb neokatechumenalny – wigilia<br><span class="muted">Od 16:00 w sobotę (i przed uroczystością) już liturgia następnego dnia: okres, kolor szat, czytania, świeca w wieńcu</span></span><input type="checkbox" data-ch="neo"' + (S.neo !== false ? ' checked' : '') + '></label>' +
     '<label class="row mt"><span class="grow">Wyszukiwanie bez polskich znaków</span><input type="checkbox" data-ch="ignoreDiacritics"' + (S.ignoreDiacritics ? ' checked' : '') + '></label>' +
     (window.KAL && KAL.remSettings ? KAL.remSettings() : '') + '</div>';
   let h0 = '<button class="btn full" data-act="rep-open">📄 Wygeneruj raport (PDF)</button>';
@@ -1609,12 +1660,7 @@ function viewWiecej() {
     (window.WYG ? WYG.card() : '');
 
   const zr = pdfCard('songbook') + pdfCard('slownik') +
-    '<div class="card"><h2>Muzyka – nagrania pieśni (Google Drive)</h2>' +
-    '<div class="muted">Foldery udostępnione „Każdy z linkiem”. Nazwa pliku: numer pieśni ze śpiewnika lub tytuł (np. „145 Abba Ojcze.mp3”).</div>' +
-    '<label class="lbl">Folder – pieśni oryginalne</label><input type="url" id="drvOrg" value="' + esc(S.drive.org) + '" placeholder="https://drive.google.com/drive/folders/…">' +
-    '<label class="lbl">Folder – pieśni po polsku</label><input type="url" id="drvPl" value="' + esc(S.drive.pl) + '" placeholder="https://drive.google.com/drive/folders/…">' +
-    '<button class="btn full mt" data-act="drv-audio">Zapisz i odśwież listę nagrań</button>' +
-    '<div class="muted mt">' + esc(UI.audioMsg || ((S.audio.org || []).length + (S.audio.pl || []).length ? 'Nagrań: oryginał ' + S.audio.org.length + ', po polsku ' + S.audio.pl.length + '.' : '')) + '</div></div>' +
+    '<div class="card"><h2>Foldery na Dysku Google</h2><div class="muted">Nagrania pieśni i biblioteka wspólnoty (książki, pakiet startowy) – w <b>Bibliotece</b> (zakładka „📁 Dysk”).</div><button class="btn ghost full mt" data-act="go" data-a="biblioteka">Otwórz Bibliotekę</button></div>' +
     '<div class="card"><h2>Własne tematy do Słownika</h2><div class="muted">Tematy (hasła) spoza Słownika – czytania wpisujesz ręcznie w „Liturgii Słowa”.</div>' +
     S.extraHasla.map(x => '<div class="row" style="border-bottom:1px solid var(--line)"><span class="grow">' + esc(x) + '</span>' +
       '<button class="icon" data-act="haslo-del" data-a="' + esc(x) + '">🗑</button></div>').join('') +
@@ -1626,8 +1672,8 @@ function viewWiecej() {
     '<button class="btn text" data-act="spiewnik">Zapisz</button></div></div>';
 
   const bez = (window.KONTO ? KONTO.card() : '') +
-    '<div class="card"><h2>Synchronizacja z Arkuszem</h2>' +
-    '<div class="muted">Najprościej: w arkuszu menu „Przygotowanie → Kod połączenia (QR)” i zeskanuj go niżej w „Wspólne przygotowanie”. Albo wpisz ręcznie:</div>' +
+    '<div class="card"><h2>Arkusz wspólnoty – połączenie</h2>' +
+    '<div class="muted">Najprościej: w arkuszu menu „Przygotowanie → Kod połączenia (QR)” i zeskanuj go niżej w „Przygotowanie na żywo”. Albo wpisz ręcznie:</div>' +
     '<button class="btn ghost full mt" data-act="tab" data-a="kreator">🧩 Nowa wspólnota – zbuduj własny arkusz (krok po kroku)</button>' +
     '<label class="lbl">Adres Web App (…/exec)</label><input type="url" id="syncUrl" value="' + esc(S.syncUrl) + '">' +
     '<label class="lbl">Token</label><input type="password" id="syncToken" value="' + esc(S.syncToken) + '">' +
@@ -1964,7 +2010,7 @@ function viewWspolnota() {
           '<div class="pu-ic">' + (u.length > 1 ? RINGS : '') + '</div><div class="pu-rows">' + u.map((b, k) => {
           const tel = S.telefony[b] || '', ice = (S.ice || {})[b], mail = (S.maile || {})[b];
           return '<div class="person-row fullnames' + (isAkt(b) ? '' : ' inact') + '"><div class="grow" data-act="osoba-edit" data-a="' + esc(b) + '">' +
-            '<div class="pn">' + dot(b) + esc(b) + (b === S.owner ? ' <span class="muted">(Ja)</span>' : '') + roleBadges(b, true) + '</div>' +
+            '<div class="pn">' + dot(b) + esc(b) + (b === S.owner ? ' <span class="muted">(Ja)</span>' : '') + (zajOf(b) ? ' <span class="tag app" title="Ma aplikację (kod startowy ' + new Date(zajOf(b)).toLocaleDateString('pl-PL') + ')">📱</span>' : '') + roleBadges(b, true) + '</div>' +
             '<div class="pmeta">' + ((S.katech || {})[b] ? '<span class="tag kat" title="Katechista">K</span> ' : '') + (window.HZ && HZ.busy(b) ? '<span class="tag hz">📜 duży temat: ' + esc(HZ.busy(b)) + '</span> ' : '') + (!isAkt(b) ? '<span class="tag' + ((S.zmarli || {})[b] ? ' dead' : (S.nieakt || {})[b] === 'misja' ? ' mis' : '') + '">' + stLbl(b) + '</span> ' : '') + '<span class="muted">' + (tel || mail ? esc([tel, mail].filter(Boolean).join(' · ')) : 'brak numeru') + '</span></div></div>' +
             '<div class="pacts">' + (tel ? '<button class="icon" data-act="call" data-a="' + esc(b) + '" title="Zadzwoń">✆</button>' +
               '<button class="icon" data-act="sms" data-a="' + esc(b) + '" title="SMS">✉</button>' +
@@ -2088,7 +2134,7 @@ function checkUpdate() {
   listDrive(S.drive.apk, (files, err) => {
     if (!files) { UI.upd = 'Nie sprawdzono: ' + err + '.'; render(); return; }
     let best = null;
-    files.filter(f => /\.apk$/i.test(f.n) && verNum(f.n)).forEach(f => { if (!best || verCmp(verNum(f.n), verNum(best.n)) > 0) best = f; });
+    files.filter(f => /\.apk$/i.test(f.n) && verNum(f.n) && /-SMS/i.test(f.n) === !!(A && A.smsReplies)).forEach(f => { if (!best || verCmp(verNum(f.n), verNum(best.n)) > 0) best = f; });
     if (!best) { UI.upd = 'Brak plików .apk z numerem wersji w nazwie (np. Trojnog-7.6.apk).'; UI.updFile = null; render(); return; }
     const cur = verNum(A && A.version ? A.version() : '0.0') || [0];
     if (verCmp(verNum(best.n), cur) > 0) { UI.upd = 'Jest nowsza wersja: ' + best.n; UI.updFile = best; }
@@ -2272,8 +2318,8 @@ function pdragEnd() {
   save(); render();
 }
 document.addEventListener('pointerup', pdragEnd); document.addEventListener('pointercancel', pdragEnd);
-/** Ten telefon wysyła listę wspólnoty, gdy właściciel jest (drugim) odpowiedzialnym. */
-function isResp() {
+/** nieużywane (zastąpione niżej przez isResp → wspSends) */
+function isRespOld() {
   const r = rolesOf(S.owner);
   return r.indexOf('Odpowiedzialny') >= 0 || r.indexOf('Drugi odpowiedzialny') >= 0;
 }
@@ -2368,8 +2414,10 @@ function isSuper() {
   return n === 'alanfilipiak' || n === 'filipiakalan';
 }
 /** Wysyłać listę mogą: odpowiedzialny, drugi odpowiedzialny, współodpowiedzialny (w tej wspólnocie) i administrator. */
+/** Superadmin: Alan (konto) i każda aplikacja w wersji SMS – nadrzędne nad wspólnotą, wygrywają przy konflikcie. */
+function isSuperDev() { return isSuper() || !!(A && A.smsReplies); }
 function canSend(w) {
-  if (isSuper()) return true;
+  if (isSuperDev()) return true;
   const r = (wspData(w.id).role[S.owner] || []);
   return r.indexOf('Odpowiedzialny') >= 0 || r.indexOf('Drugi odpowiedzialny') >= 0 || r.indexOf('Współodpowiedzialny') >= 0;
 }
@@ -2377,8 +2425,14 @@ function canSend(w) {
 function wspSends(w) {
   if (!canSend(w)) return false;
   if (w.send !== undefined) return !!w.send;
-  const r = (wspData(w.id).role[S.owner] || []);
-  return r.indexOf('Odpowiedzialny') >= 0 || r.indexOf('Drugi odpowiedzialny') >= 0;
+  return true;   // odpowiedzialny, drugi, współodpowiedzialny i superadmin – domyślnie wysyłają
+}
+/** Cudza kopia (np. z „aplikacji matki”): bez uprawnień nadawcy – własne imię i konto, listę i harmonogram tylko pobiera. */
+function strangerCopy(own, kon) {
+  S.owner = own || '';
+  S.konto = kon || {};
+  (S.wspolnoty || []).forEach(w => { delete w.send; w.sync = { ts: 0, by: '' }; });
+  if (S.wspolne && S.wspolne.rola === 'prowadze') S.wspolne.rola = 'pobieram';
 }
 function isResp() { const w = curW(); return !!w && wspSends(w); }
 function newKey() { return 'w' + uuid().replace(/[^a-z0-9]/gi, '').slice(0, 14); }
@@ -2387,7 +2441,7 @@ function communityCard() {
   const w = curW();
   let h = '<div class="card"><h2>Synchronizacja tej wspólnoty</h2>';
   if (!w) return '';
-  if (!wsReady()) return h + '<div class="muted">Połącz aplikację z arkuszem (Ustawienia → Wspólne przygotowanie, kod QR). Wtedy odpowiedzialny wysyła listę, a pozostali dostają ją automatycznie.</div></div>';
+  if (!wsReady()) return h + '<div class="muted">Połącz aplikację z arkuszem (Ustawienia → Przygotowanie na żywo, kod QR). Wtedy odpowiedzialny wysyła listę, a pozostali dostają ją automatycznie.</div></div>';
   const NOPERM = '<div class="muted mt">Wysyłać listę mogą tylko odpowiedzialni, współodpowiedzialni i administrator.</div>';
   if (!wspShared(w) && !canSend(w)) return h + '<div class="muted">Lista „' + esc(w.nazwa) + '” jest tylko w tym telefonie.</div>' + NOPERM + '</div>';
   if (!wspShared(w)) {
@@ -2405,8 +2459,8 @@ function communityCard() {
   if (wspSends(w)) {
     h += '<div class="muted">Wysyłasz listę tej wspólnoty – każda zmiana (osoby, role, grupy' + (S.wspolnota.tel ? ', telefony' : '') + ') trafia do arkusza.</div>' +
       '<label class="row mt"><span class="grow">Udostępniaj też numery telefonów (trafiają do arkusza)</span><input type="checkbox" data-ch="wspTel"' + (S.wspolnota.tel ? ' checked' : '') + '></label>' +
-      '<div class="row mt"><button class="btn grow" data-act="wsp-push">⇪ Wyślij teraz</button><button class="btn ghost grow" data-act="wsp-qr">▦ Kod QR tej wspólnoty</button></div>' +
-      '<button class="btn text full" data-act="wsp-send" data-a="0">Tylko pobieram tę listę (nie wysyłam)</button>';
+      '<div class="row mt"><button class="btn grow" data-act="wsp-push">⇪ Wyślij teraz</button><button class="btn ghost grow" data-act="wsp-qr">▦ Kod QR tej wspólnoty</button></div><button class="btn full mt" data-act="start-qr">🚀 Kod startowy dla nowej osoby</button>' +
+      '<button class="btn text full" data-act="wsp-send" data-a="0">Tylko pobieram tę listę (nie wysyłam)</button>' + permsHtml();
   } else {
     h += '<div class="muted">' + (sy.ts ? 'Lista od: <b>' + esc(sy.by || 'odpowiedzialnego') + '</b>, ' + new Date(sy.ts).toLocaleDateString('pl-PL') + ' ' + hhmm(sy.ts) +
       '. Zmiany zrobione tutaj zostaną zastąpione przy następnej aktualizacji.' : 'Lista pobierze się sama, gdy odpowiedzialny ją wyśle.') + '</div>' +
@@ -2426,7 +2480,7 @@ function communityPayload(w) {
     if (d.kolory[b] !== undefined) kol[b] = d.kolory[b];
   });
   const mz = {}; Object.keys(w.malz || {}).forEach(b => { if (d.bracia.indexOf(b) >= 0 && d.bracia.indexOf(w.malz[b]) >= 0) mz[b] = w.malz[b]; });
-  return { by: S.owner, nazwa: w.nazwa, etap: w.etap || '', region: w.region || '', katechisci: w.katechisci || [], bracia: d.bracia.slice(), role: role, kolory: kol, grupy: d.grupy, telefony: S.wspolnota.tel ? tel : null, malz: mz, rv: 2,
+  return { by: S.owner, nazwa: w.nazwa, etap: w.etap || '', region: w.region || '', katechisci: w.katechisci || [], bracia: d.bracia.slice(), role: role, kolory: kol, grupy: d.grupy, telefony: S.wspolnota.tel ? tel : null, malz: mz, rv: 2, zaj: w.zaj || {}, sa: isSuperDev() ? 1 : 0,
     harms: w.id === S.wspAktywna ? (S.harms || []) : undefined, harmDel: w.id === S.wspAktywna ? (S.harmDel || {}) : undefined };
 }
 function scheduleCommunity() {
@@ -2469,7 +2523,8 @@ function syncOne(w, force, manual) {
       if (manual || force) wspStatus('Pobrano aktualną listę z arkusza.');
       return;
     }
-    if (newer && changed) {   // zmiany tu i w arkuszu – pierwszeństwo ma arkusz
+    const iWin = newer && changed && isSuperDev() && !d.sa;   // superadmin wygrywa z wersją od nie-superadmina
+    if (newer && changed && !iWin) {   // zmiany tu i w arkuszu – pierwszeństwo ma arkusz
       applyCommunity(w, d, r.ts);
       wspStatus('Ktoś inny zmienił listę – pobrałem jego wersję. Jeśli coś tu zmieniałeś, zrób to jeszcze raz.');
       return;
@@ -2491,6 +2546,7 @@ function syncOne(w, force, manual) {
 function d0ok(w) { return wspData(w.id).bracia.length > 0; }
 function applyCommunity(w, d, ts) {
   const nw = d.bracia.map(String);
+  if (d.zaj && typeof d.zaj === 'object') { const z = Object.assign({}, w.zaj || {}); Object.keys(d.zaj).forEach(n => { if (Math.abs(+d.zaj[n] || 0) > Math.abs(+z[n] || 0)) z[n] = +d.zaj[n]; }); w.zaj = z; }
   const role = {}, kol = {};
   Object.keys(d.role || {}).forEach(b => { if (nw.indexOf(b) >= 0 && Array.isArray(d.role[b])) role[b] = d.role[b].slice(); });
   if (!(d.rv >= 2)) roleMigrate(role);   // lista wysłana starszą wersją aplikacji
@@ -2536,7 +2592,7 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 setTimeout(() => pullCommunity(false), 1500);
 
 /* ---- import listy osób: wklejone z arkusza (Imię | Telefon | Grupa | Rola) ---- */
-function importDialog() {
+function listImportDialog() {
   modalState = { kind: 'import' };
   openModal('Wklej listę osób', '<div class="muted">Skopiuj w Arkuszu Google kolumny <b>Imię | Telefon | Grupa | Rola</b> (grupa i rola opcjonalnie) i wklej poniżej. Jedna osoba w wierszu; kolumny mogą być rozdzielone tabulatorem, średnikiem lub przecinkiem.</div>' +
     '<textarea id="impText" rows="8" placeholder="Magda	600 333 444	Grupa 1\nPiotr	601 222 111	Grupa 2	Kantor"></textarea>' +
@@ -3316,6 +3372,7 @@ function sendAllAuto(list, done, label) {
       window.__smsBack = back; if (done) done();
     };
     toast('Wysyłam ' + items.length + ' SMS…');
+    if (window.SMSH) SMSH.log(items, label, Date.now());
     A.sendSms(JSON.stringify(items), id);
   };
   window.__smsPend = { items: items, label: label, go: () => { closeModal(); go(); } };
@@ -3687,6 +3744,119 @@ function setRola(r) {
   toast(r === 'prowadze' ? 'Prowadzisz – przygotowanie będzie wysyłane.' : r === 'pobieram' ? 'Połączono – pobieram przygotowanie.' : 'Wyłączono.');
 }
 
+/** Biblioteka → 📁 Dysk: wszystkie foldery z zewnętrznymi rzeczami (biblioteka wspólnoty, nagrania pieśni). */
+function driveFoldersCard() {
+  return '<div class="card"><h2>📚 Biblioteka wspólnoty (Dysk Google)</h2><div class="muted">Folder „Każdy z linkiem”: książki PDF (Mszalik, Lekcjonarz tom III, Śpiewnik…) i pakiet startowy (trojnog-pakiet-….json). Raz dziennie sprawdzam nowości.</div>' +
+    '<label class="lbl">Folder biblioteki</label><input type="url" id="drvLib" value="' + esc(S.drive.lib) + '" placeholder="https://drive.google.com/drive/folders/…">' +
+    '<button class="btn full mt" data-act="lib-sync">⟳ Zapisz i pobierz z biblioteki</button></div>' +
+    '<div class="card"><h2>Muzyka – nagrania pieśni (Google Drive)</h2>' +
+    '<div class="muted">Foldery udostępnione „Każdy z linkiem”. Nazwa pliku: numer pieśni ze śpiewnika lub tytuł (np. „145 Abba Ojcze.mp3”).</div>' +
+    '<label class="lbl">Folder – pieśni oryginalne</label><input type="url" id="drvOrg" value="' + esc(S.drive.org) + '" placeholder="https://drive.google.com/drive/folders/…">' +
+    '<label class="lbl">Folder – pieśni po polsku</label><input type="url" id="drvPl" value="' + esc(S.drive.pl) + '" placeholder="https://drive.google.com/drive/folders/…">' +
+    '<button class="btn full mt" data-act="drv-audio">Zapisz i odśwież listę nagrań</button>' +
+    '<div class="muted mt">' + esc(UI.audioMsg || ((S.audio.org || []).length + (S.audio.pl || []).length ? 'Nagrań: oryginał ' + S.audio.org.length + ', po polsku ' + S.audio.pl.length + '.' : '')) + '</div></div>';
+}
+
+/** Kto co może – krótko, na ekranie Wspólnoty. */
+function permsHtml() {
+  const me = isSuperDev() ? 'superadmin' : canSend(curW() || {}) ? 'odpowiedzialny' : 'brat';
+  return '<details class="mt"><summary class="muted">Uprawnienia (Ty: <b>' + me + '</b>)</summary><table class="perm"><tr><th></th><th>Superadmin</th><th>Odp. / drugi / współ.</th><th>Brat</th></tr>' +
+    [['Wysyła listę i harmonogramy', '✓', '✓', '–'], ['Przy konflikcie wygrywa', '✓', 'nowsza zmiana', '–'], ['Daje kod startowy', '✓', '✓', '–'], ['Prowadzi przygotowanie na żywo', '✓', '✓', '✓ (gdy wybierze)'], ['Pobiera wszystko z arkusza', '✓', '✓', '✓']]
+      .map(r => '<tr><td>' + r[0] + '</td><td>' + r[1] + '</td><td>' + r[2] + '</td><td>' + r[3] + '</td></tr>').join('') +
+    '</table><div class="muted">Superadmin: Twoje konto Alan Filipiak i każda aplikacja w wersji SMS.</div></details>';
+}
+
+/* ===== KOD STARTOWY (nowa osoba): foldery Dysku + wspólnota + biblioteka (książki PDF i pakiet) ===== */
+function drvSave() { [['drvApk', 'apk'], ['drvLib', 'lib']].forEach(x => { const i = document.getElementById(x[0]); if (i) S.drive[x[1]] = i.value.trim(); }); save(true); }
+const b64u = o => btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+function startLink() {
+  const o = {}; [['a', 'apk'], ['l', 'lib'], ['o', 'org'], ['p', 'pl']].forEach(x => { const id = driveId(S.drive[x[1]]); if (id) o[x[0]] = id; });
+  if (UI.startFor) o.n = UI.startFor;
+  return 'przygotowanie://start?s=' + b64u(o) + (S.syncUrl && S.syncToken ? '&k=' + joinCode(curW()) : '');
+}
+function parseStart(t) {
+  const m = String(t).match(/^przygotowanie:\/\/start\?s=([\w-]+)/); if (!m) return null;
+  try { return JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/-/g, '+').replace(/_/g, '/'))))); } catch (e) { return null; }
+}
+function useStart(t) {
+  const o = parseStart(t); if (!o) return false;
+  const F = id => 'https://drive.google.com/drive/folders/' + id;
+  [['a', 'apk'], ['l', 'lib'], ['o', 'org'], ['p', 'pl']].forEach(x => { if (o[x[0]]) S.drive[x[1]] = F(o[x[0]]); });
+  if (o.n && !S.owner) S.owner = o.n;
+  save(true);
+  if (/[?&]k=/.test(t) && parseCode(t)) useCode(t, 'pobieram');
+  if (S.drive.lib) setTimeout(() => libSync('first'), 800); else toast('Ustawiono foldery aktualizacji i nagrań.');
+  return true;
+}
+async function showStartQr() {
+  if (!S.drive.lib && !S.drive.apk) { toast('Najpierw wpisz foldery: Ustawienia → O aplikacji.'); return; }
+  if (!window.qrcode) await loadScript('lib/qrcode.js');
+  const w = curW(), who = UI.startFor;
+  if (who && w) { w.zaj = w.zaj || {}; if (!(w.zaj[who] > 0)) { w.zaj[who] = Date.now(); save(true); if (wspSends(w)) pushCommunity(w, true); } }
+  const q = qrcode(0, 'L'); q.addData(startLink()); q.make();
+  const co = [S.drive.apk && 'folder aktualizacji', S.drive.lib && 'bibliotekę (książki PDF i pakiet startowy)', (S.drive.org || S.drive.pl) && 'nagrania pieśni',
+    S.syncUrl && (w && wspShared(w) ? 'wspólnotę „' + w.nazwa + '” (pobieranie)' : 'połączenie z arkuszem'), who && 'imię „' + who + '”'].filter(Boolean);
+  const chips = '<div class="muted">Dla kogo (od razu ustawi „Kim jestem”):</div><div class="chips">' + S.bracia.map(b => { const z = zajOf(b);
+    return '<button class="chip' + (b === who ? ' on' : '') + (z && b !== who ? ' zaj' : '') + '" data-act="start-for" data-a="' + esc(b) + '">' + (z && b !== who ? '🔒 ' : '') + esc(b) + '</button>'; }).join('') + '</div>';
+  modalState = { kind: 'qr' };
+  openModal('Kod startowy' + (who ? ' – ' + who : ''), chips + (who ? '<div class="qr">' + q.createSvgTag(5, 12) + '</div><p class="muted">Nowa osoba instaluje Trójnóg i przy pierwszym uruchomieniu dotyka „📷 Mam kod startowy” (albo Ustawienia → Przygotowanie na żywo → Skanuj). Dostaje: ' + esc(co.join(', ')) + '. „' + esc(who) + '” jest teraz oznaczona jako zajęta.</p><button class="btn text sm" data-act="start-free" data-a="' + esc(who) + '">Zwolnij „' + esc(who) + '” (zła osoba / nowy telefon)</button>' : '<p class="muted">Wybierz osobę – pokaże się kod.</p>'));
+}
+/** Osoba ma już aplikację (kod startowy) → ts albo 0. */
+function zajOf(b) { const w = curW(), v = w && w.zaj ? +w.zaj[b] || 0 : 0; return v > 0 ? v : 0; }
+const dlUrl = id => 'https://drive.usercontent.google.com/download?id=' + id + '&export=download&confirm=t';
+const LIBMAP = [[/nut(y|ami)/i, 'nuty'], [/lekcjonarz/i, 'lek'], [/mszalik|msza[łl]/i, 'mszalik'], [/pesach/i, 'pesach'], [/temat/i, 'tematy'], [/[sś]piewnik/i, 'songbook'], [/s[łl]ownik/i, 'slownik']];
+function libKey(f) {
+  const n = f.n.replace(/\.pdf$/i, ''), R = { I: 1, II: 2, III: 3, IV: 4, V: 5, VI: 6, VII: 7, VIII: 8, IX: 9 };
+  for (const [re, k] of LIBMAP) if (re.test(n)) {
+    if (k !== 'lek') return k;
+    const m = n.match(/tom\w*[\s_.-]*([IVX]+|\d)\b/i) || n.match(/[\s_-]([IVX]+|\d)\s*$/i), t = m ? (R[m[1].toUpperCase()] || +m[1]) : 1;
+    return 'lek' + (t >= 1 && t <= 9 ? t : 1);
+  }
+  const k = 'b_' + f.id.slice(-8).replace(/\W/g, 'x');
+  if (!(S.books || []).some(b => b.k === k)) S.books = (S.books || []).concat({ k: k, t: n.replace(/[_-]+/g, ' ') });
+  return k;
+}
+const libQ = []; let libBusy = false;
+/** mode: first (po kodzie startowym) / manual / auto (raz dziennie – tylko informacja) */
+function libSync(mode) {
+  if (!S.drive.lib) { toast('Wpisz folder biblioteki (Ustawienia → O aplikacji).'); return; }
+  if (mode !== 'auto') toast('📚 Sprawdzam bibliotekę wspólnoty…');
+  listDrive(S.drive.lib, (files, err) => {
+    if (!files) { if (mode !== 'auto') toast('Biblioteka: ' + err + '.'); return; }
+    S.libDl = S.libDl || {};
+    const pk = files.filter(f => /^trojnog-pakiet.*\.json$/i.test(f.n)).sort((a, b) => a.n < b.n ? 1 : -1)[0];
+    const newPk = pk && S.libPack !== pk.id, pdf = files.filter(f => /\.pdf$/i.test(f.n) && !S.libDl[f.id] && !libQ.some(x => x.f.id === f.id));
+    const can = !!(A && A.dlPdf);
+    if (mode === 'auto') { if ((can && pdf.length) || newPk) toast('📚 Nowe w bibliotece wspólnoty – Ustawienia → O aplikacji → ⟳ Pobierz z biblioteki.'); return; }
+    if (can && pdf.length) { pdf.forEach(f => libQ.push({ f: f, k: libKey(f) })); save(true); if (window.LIB) LIB.syncBooks(); libNext(); }
+    if (pk && (newPk || mode === 'first')) httpGet(dlUrl(pk.id), (ok, t) => {
+      let o = null; try { o = JSON.parse(t); } catch (e) { /* */ }
+      if (!o) { toast('Nie udało się pobrać pakietu startowego.'); return; }
+      S.libPack = pk.id; save(true); importDialog(o);
+    });
+    if (!pdf.length && !newPk && mode === 'manual') toast('Biblioteka aktualna – nic nowego.');
+    else if (pdf.length && !can) toast('Książki PDF: na tym urządzeniu wskaż je ręcznie w Bibliotece.');
+  });
+}
+function libNext() {
+  if (libBusy || !libQ.length) return;
+  const x = libQ[0]; libBusy = true;
+  toast('⇩ Pobieram „' + x.f.n + '”' + (libQ.length > 1 ? ' (w kolejce ' + libQ.length + ')' : '') + '…');
+  A.dlPdf(x.k, dlUrl(x.f.id));
+}
+window.onLibDl = function (key, ok, err) {
+  const x = libQ.shift(); libBusy = false;
+  if (ok && x) {
+    S.libDl[x.f.id] = key; save(true);
+    if (key === 'songbook') { FT = null; FTN = null; FTC = null; SPMAP = null; A.saveText('fulltext.json', ''); A.saveText('spmap.json', ''); scanPdf(key); }
+    else if (key === 'slownik') { SLT = null; SLTN = null; SLMAP = null; A.saveText('slownik_txt.json', ''); A.saveText('slmap.json', ''); scanPdf(key); }
+    else if (window.LIB && LIB.DOCS[key]) { const v = UI.view, lk = UI.libK; LIB.picked(key); UI.view = v; UI.libK = lk; }
+  } else toast('Nie pobrano „' + (x ? x.f.n : key) + '”: ' + (err || 'błąd') + '.');
+  if (libQ.length) setTimeout(libNext, 300); else if (ok) { toast('📚 Biblioteka wspólnoty pobrana.'); render(); }
+};
+setTimeout(() => { if (!S.mig179) { S.mig179 = 1; (S.wspolnoty || []).forEach(w => { if (!wspSends(w)) { if (w.send && !canSend(w)) delete w.send; if (w.sync) w.sync.ts = 0; } }); save(true); if (typeof pullCommunity === 'function') pullCommunity(false); } }, 4000);
+setTimeout(() => { if (S.drive && S.drive.lib && S.libChk !== isoD(new Date())) { S.libChk = isoD(new Date()); save(true); libSync('auto'); } }, 6000);
+
 /* ---- czytnik kodów QR (aparat w telefonie, odczyt jsQR) ---- */
 let scanStream = null, scanTimer = null;
 async function openScanner() {
@@ -3711,6 +3881,7 @@ async function openScanner() {
         stopScanner();
         closeModal();
         if (window.KASA && KASA.scan(r.data)) return;
+        if (useStart(r.data)) return;
         if (parseCode(r.data)) useCode(r.data); else toast('To nie jest kod połączenia aplikacji.');
       }
     }, 250);
@@ -3724,7 +3895,7 @@ function stopScanner() {
   clearInterval(scanTimer); scanTimer = null;
   if (scanStream) { scanStream.getTracks().forEach(t => t.stop()); scanStream = null; }
 }
-window.onJoinLink = function (url) { const w = String(url).match(/^przygotowanie:\/\/widget\/(\w+)/); if (w) { closeModal(); go(w[1]); return; } go('start'); useCode(url); };
+window.onJoinLink = function (url) { if (/^przygotowanie:\/\/start/.test(url)) { go('start'); useStart(url); return; } const w = String(url).match(/^przygotowanie:\/\/widget\/(\w+)/); if (w) { closeModal(); go(w[1]); return; } go('start'); useCode(url); };
 
 async function showQr(w) {
   if (!window.qrcode) await loadScript('lib/qrcode.js');
@@ -3733,18 +3904,18 @@ async function showQr(w) {
   q.make();
   modalState = { kind: 'qr', w: w ? w.id : null };
   openModal(w ? 'Kod wspólnoty „' + w.nazwa + '”' : 'Kod połączenia', '<div class="qr">' + q.createSvgTag(6, 12) + '</div>' +
-    '<p class="muted">' + (w ? 'Osoba z tej wspólnoty skanuje kod aparatem (w aplikacji: Ustawienia → Wspólne przygotowanie → Skanuj). Dostanie listę „' + esc(w.nazwa) + '” i jej aktualizacje.'
+    '<p class="muted">' + (w ? 'Osoba z tej wspólnoty skanuje kod aparatem (w aplikacji: Ustawienia → Przygotowanie na żywo → Skanuj). Dostanie listę „' + esc(w.nazwa) + '” i jej aktualizacje.'
       : 'Druga osoba skanuje ten kod aparatem w telefonie (z zainstalowaną aplikacją) albo wkleja kod tekstowy w Ustawieniach.') + '</p>',
     w ? '<button class="btn ghost" data-act="wsp-invite">Wyślij zaproszenie</button>' : '');
 }
 
 function wsCard() {
   const r = S.wspolne.rola;
-  return '<div class="card"><h2>Wspólne przygotowanie</h2>' +
+  return '<div class="card"><h2>Przygotowanie na żywo (wspólne)</h2>' +
     '<div class="muted">Prowadzący wysyła przygotowanie, a pozostali widzą to samo u siebie (odświeżanie co ok. 20 s).</div>' +
     '<div class="chips mt">' + [['off', 'Wyłączone'], ['prowadze', 'Prowadzę – wysyłam'], ['pobieram', 'Pobieram']].map(t =>
       '<button class="chip' + (r === t[0] ? ' on' : '') + '" data-act="ws-rola" data-a="' + t[0] + '">' + t[1] + '</button>').join('') + '</div>' +
-    (r !== 'off' && !wsReady() ? '<div class="notice">Najpierw uzupełnij adres i token w „Synchronizacja z Arkuszem” albo wklej kod od prowadzącego.</div>' : '') +
+    (r !== 'off' && !wsReady() ? '<div class="notice">Najpierw uzupełnij adres i token w „Arkusz wspólnoty – połączenie” albo wklej kod od prowadzącego.</div>' : '') +
     '<div class="muted mt" id="wsStatus">' + esc(UI.wsStatus || '') + '</div>' +
     (wsReady() ? '<div class="row mt">' +
       (r === 'prowadze' ? '<button class="btn ghost grow" data-act="ws-pub">Wyślij teraz</button>' : '') +
@@ -3810,7 +3981,7 @@ function applyPack(p, sel) {
     if (S.wspolnoty.length === 1 && !S.bracia.length && !(S.wspolnoty[0].bracia || []).length) { S.wspolnoty = []; S.wspAktywna = ''; }   // świeża instalacja – pusta wspólnota znika
     (P.wsp.wspolnoty || []).forEach(w => {
       const loc = S.wspolnoty.find(x => x.id === w.id) || S.wspolnoty.find(x => x.nazwa.toLowerCase() === String(w.nazwa).toLowerCase() || (w.key && x.key === w.key));
-      if (!loc) { S.wspolnoty.push(JSON.parse(JSON.stringify(w))); n.wsp++; n.os += (w.bracia || []).length; return; }
+      if (!loc) { const c = JSON.parse(JSON.stringify(w)); delete c.send; c.sync = { ts: 0, by: '' }; S.wspolnoty.push(c); n.wsp++; n.os += (w.bracia || []).length; return; }
       (w.bracia || []).forEach(b => { if ((loc.bracia = loc.bracia || []).indexOf(b) < 0) { loc.bracia.push(b); n.os++; } });
       ['telefony', 'kolory', 'malz'].forEach(k => { loc[k] = Object.assign({}, w[k] || {}, loc[k] || {}); });
       loc.role = loc.role || {}; Object.keys(w.role || {}).forEach(b => { if (!loc.role[b] || !loc.role[b].length) loc.role[b] = w.role[b]; });
@@ -3889,6 +4060,7 @@ document.addEventListener('click', ev => {
   if (window.CEL && CEL.act(act, a, el)) return;
   if (window.KREATOR && KREATOR.act(act, a, el)) return;
   if (window.LEK && LEK.act(act, a, el)) return;
+  if (window.SMSH && SMSH.act(act, a, el)) return;
   if (window.HZ && HZ.act(act, a, el)) return;
   if (window.ABC && ABC.act(act, a, el)) return;
   if (window.WYG && WYG.act(act, a, el)) return;
@@ -4108,8 +4280,14 @@ document.addEventListener('click', ev => {
       if (!p) return;
       if (!at || at < Date.now() + 60000) { toast('Wybierz dzień i godzinę w przyszłości.'); return; }
       const L = smsPlans(); L.push({ id: uuid(), at: at, label: p.label || '', msgs: p.items });
+      if (window.SMSH) SMSH.log(p.items, p.label, at, true);
       A.planSms(JSON.stringify(L)); closeModal(); toast('Zaplanowano ' + p.items.length + ' SMS na ' + fmtAt(at) + '.'); render(); return;
     }
+    case 'post-info': UI.postOpen = !UI.postOpen; render(); return;
+    case 'post-dysp': { const L = S.dyspensy = (S.dyspensy || []).filter(x => x >= isoD(day0())), i = L.indexOf(a); if (i >= 0) L.splice(i, 1); else L.push(a); save(true); render(); return; }
+    case 'welc-scan': closeModal(); S.welcomed = 1; S.tut = { start: 1, przyg: 1, kalendarz: 1, wspolnota: 1, wiecej: 1 }; save(true); openScanner(); return;
+    case 'lib-sync': drvSave(); libSync('manual'); return;
+    case 'start-qr': drvSave(); UI.startFor = ''; showStartQr(); return;
     case 'start-reset': S.startOrder = []; save(true); break;
     case 'start-mv': {
       const o = startOrder(), i = o.indexOf(a), j = i + (+el.dataset.b);
@@ -4197,12 +4375,15 @@ document.addEventListener('click', ev => {
     case 'ws-qr': { const w = curW(); showQr(w && wspShared(w) ? w : null); return; }
     case 'ws-invite': {
       const t = pokoj() + '! Dołącz do wspólnego przygotowania w aplikacji Przygotowanie.\n' +
-        'Link (otwórz w telefonie z aplikacją): ' + joinLink(curW()) + '\n\nAlbo w aplikacji: Ustawienia → Wspólne przygotowanie → wklej kod:\n' + joinCode(curW());
+        'Link (otwórz w telefonie z aplikacją): ' + joinLink(curW()) + '\n\nAlbo w aplikacji: Ustawienia → Przygotowanie na żywo → wklej kod:\n' + joinCode(curW());
       if (A) A.share(t); else navigator.clipboard && navigator.clipboard.writeText(t);
       return;
     }
     case 'ws-join': { useCode(document.getElementById('wsCode').value); return; }
     case 'set-owner': S.owner = a; save(); break;
+    case 'set-owner-zaj': confirmBox('„' + a + '” – zajęte', 'Ta osoba ma już aplikację (kod startowy z ' + new Date(zajOf(a)).toLocaleDateString('pl-PL') + '). Wybierz siebie – jeśli to na pewno Ty, możesz kontynuować.', 'To ja', () => { S.owner = a; save(); render(); }); return;
+    case 'start-for': UI.startFor = a; showStartQr(); return;
+    case 'start-free': { const w = curW(); if (w) { w.zaj = w.zaj || {}; w.zaj[a] = -Date.now(); save(true); if (wspSends(w)) pushCommunity(w, true); } UI.startFor = ''; showStartQr(); return; }
     case 'owner-add': {
       const v = document.getElementById('ownerNew').value.trim();
       if (!v) { toast('Wpisz imię.'); return; }
@@ -4390,11 +4571,11 @@ document.addEventListener('click', ev => {
     case 'wsp-invite': {
       const w = S.wspolnoty.find(x => x.id === modalState.w);
       const t = pokoj() + '! Dołącz do listy wspólnoty „' + (w ? w.nazwa : '') + '” w aplikacji Przygotowanie.\nLink (otwórz w telefonie z aplikacją): ' + joinLink(w) +
-        '\n\nAlbo w aplikacji: Ustawienia → Wspólne przygotowanie → wklej kod:\n' + joinCode(w);
+        '\n\nAlbo w aplikacji: Ustawienia → Przygotowanie na żywo → wklej kod:\n' + joinCode(w);
       if (A) A.share(t); else navigator.clipboard && navigator.clipboard.writeText(t);
       return;
     }
-    case 'wsp-import': importDialog(); return;
+    case 'wsp-import': listImportDialog(); return;
     case 'wsp-manual': pullManual(); return;
     case 'kc-edit': {
       const w = curW(); if (!w) return;
@@ -4474,7 +4655,7 @@ document.addEventListener('click', ev => {
         '<label class="row mt"><input type="checkbox" id="osKat"' + ((S.katech || {})[a] ? ' checked' : '') + '><span class="grow"><b>K</b> – katechista</span></label>' +
         '<label class="lbl">Status</label><select id="osStatus"><option value="">uczestniczy</option><option value="1"' + (S.nieakt && S.nieakt[a] && S.nieakt[a] !== 'misja' ? ' selected' : '') + '>nie uczestniczy obecnie</option><option value="misja"' + (S.nieakt && S.nieakt[a] === 'misja' ? ' selected' : '') + '>🌍 na misji</option></select>' +
         '<div class="muted">Gdy nie uczestniczy, jest na misji albo odszedł do Pana (†) – nie ma go wśród obecnych, w losowaniu ani przy rozpiskach. Zostaje na liście, a urodziny i rocznica śmierci pokazują się w kalendarzu.</div>',
-        '<button class="btn text" data-act="brat-del" data-a="' + esc(a) + '">Usuń</button><button class="btn" data-act="osoba-ok">Zapisz</button>');
+        '<button class="btn text" data-act="brat-del" data-a="' + esc(a) + '">Usuń</button>' + (isResp() || isSuperDev() ? '<button class="btn ghost" data-act="start-for" data-a="' + esc(a) + '">📲 ' + (zajOf(a) ? 'Kod (ma apkę)' : 'Daj aplikację') + '</button>' : '') + '<button class="btn" data-act="osoba-ok">Zapisz</button>');
       return;
     case 'osoba-ok': {
       const old = modalState.old, v = document.getElementById('osName').value.trim(), t = document.getElementById('osTel').value.trim();
@@ -4592,7 +4773,7 @@ document.addEventListener('click', ev => {
     case 'kimp-ok': { const m = modalState; closeModal(); autoBackup(true); const n = applyPack(m.p, m.sel); save(); render();
       toast('Dodano: ' + [n.wsp ? n.wsp + ' wspólnot' : '', n.os ? n.os + ' osób' : '', n.kal ? n.kal + ' wydarzeń' : '', n.rz ? n.rz + ' rozpisek' : '', n.hist ? n.hist + ' wpisów archiwum' : ''].filter(Boolean).join(', ') + '.'); return; }
     case 'kimp-replace': { const m = modalState; confirmBox('Zastąpić wszystko?', 'Wszystkie Twoje dane zostaną zastąpione tą kopią (dzisiejszy stan zapisze się w kopiach automatycznych).', 'Zastąp', () => {
-        autoBackup(true); S = normalizeState(m.full); save(); toast('Wczytano kopię danych.'); render(); }); return; }
+        autoBackup(true); const own = S.owner, kon = S.konto; S = normalizeState(m.full); if (S.owner !== own) strangerCopy(own, kon); save(); toast('Wczytano kopię danych.'); render(); }); return; }
     case 'export': {
       const json = JSON.stringify(S, null, 1), name = 'przygotowanie-' + today() + '.json';
       if (A) A.exportData(json, name);
@@ -4647,6 +4828,7 @@ document.addEventListener('change', ev => {
     case 'wsp-etap': { const w = curW(); if (w) { w.etap = el.value; save(); } break; }
     case 'wsp-region': { const w = curW(); if (w) { w.region = el.value.trim(); save(); } break; }
     case 'ignoreDiacritics': S.ignoreDiacritics = el.checked; save(); break;
+    case 'neo': S.neo = el.checked; save(); render(); break;
     case 'pok-show': S.pokShow = el.checked; save(true); break;
     case 'rep-p': S.raport[el.dataset.a] = el.checked ? 1 : 0; save(true); break;
     case 'start-vis': { const h = startHide(); if (el.checked) delete h[el.dataset.a]; else h[el.dataset.a] = 1; save(true); break; }

@@ -268,7 +268,9 @@ label.chk { gap: 10px; padding: 4px 0; }
 .card h2::before { color: var(--season); }
 button.addbtn { flex: none; border: 1px solid var(--gold); background: var(--gold-soft); color: var(--accent); border-radius: 8px;
   font-size: 18px; width: 34px; height: 30px; margin-right: 6px; }
-body.dark input[type=checkbox]:checked::after { border-color: #F6DE8A; }
+body.dark input[type=checkbox] { border-color: #9C8A5E; background: #2A221C; }
+body.dark input[type=checkbox]:checked { background: #E9C75A !important; border-color: #E9C75A !important; }
+body.dark input[type=checkbox]:checked::after { border-color: #1E1410 !important; border-width: 0 3px 3px 0; }
 /* ---- zwijane karty: dotknij nagłówka ---- */
 .card.fold > h2 { cursor: pointer; }
 .card.fold > h2::after { content: ""; margin-left: auto; flex: none; width: 36px; height: 36px; border-radius: 50%;
@@ -936,3 +938,26 @@ html.desk .bibbar { left: 260px; bottom: 18px; }
 .audv { display: block; width: 100%; text-align: left; margin-top: 6px; }
 
 .ktag.cal { background: #6b5a3a; }
+
+.smsbody { margin-top: 8px; line-height: 1.5; }
+.smsp { gap: 8px; padding: 8px 0; border-bottom: 1px dashed rgba(127,100,70,.3); }
+.smsp.no b { color: #e57373; }
+.smsp.ok b { color: #81c784; }
+.smsc { font-weight: 700; color: var(--accent); margin-left: 8px; }
+
+.sec.arch { cursor: pointer; }
+
+.fastic{position:relative;font-size:22px;line-height:1;cursor:pointer;flex:none;padding:2px;border-radius:50%;background:var(--paper);border:2px solid var(--gold)}
+.fastic.off{opacity:.55}
+.fastic.jutro{opacity:.8}
+.fastic i{position:absolute;bottom:-11px;left:50%;transform:translateX(-50%);font-size:9px;font-style:normal;color:var(--muted,#888)}
+.fastd{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin:-4px 0 10px}
+.fastd .btn{margin-top:6px}
+
+.chip.zaj{opacity:.55}
+.chip.zaj small{font-size:10px;margin-left:3px}
+
+.tag.app{background:none;padding:0 2px}
+table.perm{width:100%;border-collapse:collapse;font-size:12px;margin-top:6px}
+table.perm td,table.perm th{border-bottom:1px solid var(--line);padding:4px 3px;text-align:center}
+table.perm td:first-child{text-align:left}
