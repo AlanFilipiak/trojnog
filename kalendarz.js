@@ -1031,7 +1031,7 @@
     lines.push('', bye());
     return lines.join('\n');
   }
-  function grabPlan() { const t = document.getElementById('planBody'); if (t && modalState) modalState.body = t.value; }
+  function grabPlan() { const t = document.getElementById('planBody'), c = document.getElementById('planAscii'); if (t && modalState) modalState.body = t.value; if (c && modalState) modalState.ascii = c.checked; }
   function planMsg(m, who) { const h = m.hello === true ? 'imie' : m.hello, nm = h === 'bracia' || !who ? 'bracia' : firstName(who), b = m.body !== undefined ? m.body : planText(m); return (h ? pokoj() + ', ' + nm + '!\n\n' : '') + (nm === 'bracia' ? b.replace(/Zapraszam Cię/g, 'Zapraszam Was') : b); }
   function planDialog() {
     if (!modalState || modalState.kind !== 'plan') modalState = { kind: 'plan', off: Object.fromEntries(peopleOf(S.wspolnoty.length > 1 ? S.wspolnoty.map(w => w.id) : [S.wspolnoty[0].id]).filter(p => !massOK(p.n)).map(p => [p.n, 1])), range: '14', ws: S.wspolnoty.length > 1 ? S.wspolnoty.map(w => w.id) : [S.wspolnoty[0].id], feasts: false, stage: 'pick', sent: {}, hello: 'imie', team: false };
@@ -1040,6 +1040,7 @@
       const ppl = planPeople(m.ws).filter(p => !m.off[p.n]);
       openModal('Plan – wysyłka', '<label class="lbl">Treść (możesz poprawić' + (m.hello ? '; powitanie dopisze się samo' : '') + ')</label>' +
         '<textarea id="planBody" rows="9">' + esc(m.body !== undefined ? m.body : planText(m)) + '</textarea>' +
+        '<label class="row mt"><input type="checkbox" id="planAscii"' + (m.ascii !== false ? ' checked' : '') + '><span class="grow">Bez polskich znaków (krótszy, pewniejszy SMS)</span></label>' +
         '<button class="btn full mt" data-act="plan-auto">⚡ Wyślij wszystkim (osobno, od razu)</button>' +
         '<button class="btn ghost full mt" data-act="plan-group">👥 Wszystkim to samo („Pokój, bracia!”) – każdy osobno</button>' +
         '<div class="muted mt">Albo pojedynczo: „✉ SMS” przy osobie – wyślij i wróć, następna czeka.</div>' +
@@ -1092,9 +1093,9 @@
       case 'plan-all': { m.off = {}; planPeople(m.ws).forEach(p => { if (v === '0' || (v === '1' && !massOK(p.n))) m.off[p.n] = 1; }); const sc = document.querySelector('.sh-b'), y = sc ? sc.scrollTop : 0; planDialog(); const s2 = document.querySelector('.sh-b'); if (s2) s2.scrollTop = y; return true; }
       case 'plan-back': grabPlan(); m.stage = 'pick'; planDialog(); return true;
       case 'plan-auto': { grabPlan(); const ppl = planPeople(m.ws).filter(p => !m.off[p.n]);
-        sendAllAuto(ppl.map(p => ({ tel: p.tel, text: planMsg(m, p.n) })), () => { ppl.forEach(p => { if (p.tel) m.sent[p.n] = true; }); if (modalState === m) planDialog(); });
+        sendAllAuto(ppl.map(p => ({ tel: p.tel, text: m.ascii !== false ? noPl(planMsg(m, p.n)) : planMsg(m, p.n) })), () => { ppl.forEach(p => { if (p.tel) m.sent[p.n] = true; }); if (modalState === m) planDialog(); });
         return true; }
-      case 'plan-group': { grabPlan(); sendGroup(planPeople(m.ws).filter(p => !m.off[p.n]).map(p => p.tel), planMsg(m, '')); return true; }
+      case 'plan-group': { grabPlan(); sendGroup(planPeople(m.ws).filter(p => !m.off[p.n]).map(p => p.tel), m.ascii !== false ? noPl(planMsg(m, '')) : planMsg(m, '')); return true; }
       case 'plan-send': {
         grabPlan();
         const p = planPeople(m.ws).find(x => x.n === v), tel = p ? p.tel : '';

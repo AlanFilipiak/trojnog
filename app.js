@@ -708,6 +708,7 @@ function applySeason() {
 
 /* ===== CO NOWEGO (tylko większe zmiany) ===== */
 const CHANGES = [
+  ['18.4', ['Android: nowa masowa wysyłka SMS – gdy telefon odrzuci długi SMS, wysyła go częściami; zawsze podaje czytelny powód błędu (koniec z „kod błędu ?”)', 'Wysyłka z Kalendarza (info o wydarzeniu, rozpiska): opcja „Bez polskich znaków” (domyślnie włączona) jak przy Wspólnocie; emotki usuwane z SMS-ów automatycznie']],
   ['18.3', ['Wspólnota: przy osobie „📲 Daj aplikację” – kod startowy od razu dla niej; 📱 przy osobach, które już mają aplikację', 'Superadmin (konto Alana i każda aplikacja w wersji SMS): zawsze może wysyłać listę i harmonogramy, a przy konflikcie jego wersja wygrywa; współodpowiedzialny wysyła domyślnie jak odpowiedzialny', 'Wszystkie foldery z Dysku (biblioteka wspólnoty, nagrania pieśni) w jednym miejscu: Biblioteka → 📁 Dysk', 'Jaśniejsze nazwy: „Arkusz wspólnoty – połączenie”, „Arkusz wspólnoty – kreator”, „Przygotowanie na żywo (wspólne)”; Wspólnota → „Uprawnienia” – kto co może', 'Naprawione: „Wklej listę osób” (we Wspólnocie) znów działa']],
   ['18.2', ['Ustawienia → Ogólne: „Tryb neokatechumenalny – wigilia” (domyślnie włączony) – od 16:00 w sobotę i dzień przed uroczystością aplikacja żyje już następnym dniem: okres, kolor szat, czytania, kolejna świeca w wieńcu adwentowym; wyłączony – zwykły kalendarz']],
   ['18.1', ['Android: okienko wyboru godziny i daty czytelne (ciemne tło, jasne cyfry) – także na telefonach z wymuszonym ciemnym trybem']],
@@ -3354,7 +3355,7 @@ function grabSmsEdit() {
 }
 /** Wysyłka bez otwierania aplikacji SMS – każdy osobno (wymaga zgody na SMS). */
 function sendAllAuto(list, done, label) {
-  const items = list.filter(x => x.tel).map(x => ({ tel: x.tel.replace(/[^\d+]/g, ''), text: x.text }));
+  const items = list.filter(x => x.tel).map(x => ({ tel: x.tel.replace(/[^\d+]/g, ''), text: smsSafe(x.text) }));
   const skip = list.length - items.length;
   if (!items.length) { toast('Nikt z wybranych nie ma numeru.'); return; }
   if (!A || !A.sendSms) { toast('Dostępne w aplikacji na telefonie.'); return; }
@@ -3362,10 +3363,11 @@ function sendAllAuto(list, done, label) {
   const go = () => {
     const id = uuid();
     window.__smsCbs = window.__smsCbs || {};
-    window.__smsCbs[id] = (ok, fail, code) => {
+    window.__smsCbs[id] = (ok, fail, code, msg) => {
       if (!fail) { toast('Wysłano: ' + ok + '.'); if (back && back.kind === 'sms' && !document.querySelector('#modal:not(.hidden)')) { modalState = back; renderSmsDialog(); } if (done) done(); return; }
       const why = { 1: 'telefon zablokował wysyłkę (na Xiaomi/HyperOS: Ustawienia aplikacji → Uprawnienia → „Wysyłanie SMS” → Zezwalaj; przy dwóch kartach SIM ustaw kartę domyślną do SMS)',
-        2: 'tryb samolotowy / wyłączone radio', 4: 'brak zasięgu', 5: 'odmówiono zgody na wiele SMS-ów', 6: 'blokada numerów (FDN)' }[code] || ('kod błędu ' + (code || '?'));
+        2: 'tryb samolotowy / wyłączone radio', 4: 'brak zasięgu', 5: 'odmówiono zgody na wiele SMS-ów', 6: 'blokada numerów (FDN)',
+        '-1': 'telefon odrzucił wysyłkę' + (msg ? ' (' + msg + ')' : ''), '-2': 'sieć nie potwierdziła wysłania (słaby zasięg / Wi-Fi Calling) – SMS-y mogły jednak wyjść, sprawdź w aplikacji Wiadomości', '-3': 'brak zgody na wysyłanie SMS – Ustawienia aplikacji → Uprawnienia → SMS' }[code] || ('kod błędu ' + (code || '?') + (msg ? ' – ' + msg : ''));
       modalState = { kind: 'smsfail' };
       openModal('Wysłano ' + ok + ', nie udało się ' + fail, '<p>Powód: ' + esc(why) + '.</p><p class="muted">Pojedynczo („✉ SMS”) zawsze zadziała – otwiera zwykłą aplikację SMS.</p>',
         (A && A.openAppSettings ? '<button class="btn ghost" data-act="app-settings">Ustawienia aplikacji</button>' : '') + '<button class="btn" data-act="smsfail-back">Wróć do listy</button>');
@@ -3384,7 +3386,9 @@ function sendAllAuto(list, done, label) {
       '<div class="muted">Telefon wyśle sam o tej godzinie, nawet gdy Trójnóg jest zamknięty (telefon musi być włączony i mieć zasięg).</div></div>' : ''),
     '<button class="btn" data-act="sms-now">Wyślij teraz</button>');
 }
-window.__smsCb = function (id, ok, fail, code) { const f = window.__smsCbs && window.__smsCbs[id]; if (f) { delete window.__smsCbs[id]; f(ok, fail, code); } };
+window.__smsCb = function (id, ok, fail, code, msg) { const f = window.__smsCbs && window.__smsCbs[id]; if (f) { delete window.__smsCbs[id]; f(ok, fail, code, msg); } };
+/** SMS bez emoji (każda emotka zamienia cały SMS na „unikod” – 70 znaków na część). */
+function smsSafe(t) { return String(t || '').replace(/[\u{1F000}-\u{1FAFF}\u2600-\u27BF\uFE0F\u200D]/gu, '').replace(/[ \t]+\n/g, '\n').replace(/ {2,}/g, ' '); }
 /** Jedna wiadomość grupowa do wszystkich numerów (otwiera aplikację SMS). */
 function sendGroup(tels, text) {
   const n = Array.from(new Set(tels.filter(Boolean).map(t => t.replace(/\s/g, ''))));
